@@ -1,6 +1,12 @@
-# Le Mans Conciergerie : aperçu du site
+# Le Mans Conciergerie : nouveau site
 
-Copie de travail du site, pour voir les changements avant la mise en ligne. Elle n'est pas reliée au site officiel : ni nom de domaine, ni statistiques, ni référencement (`noindex`).
+Site d'une page, écrit à la main (HTML, CSS, JavaScript), sans bibliothèque ni suivi.
+En ligne : https://lmc-apercu.github.io (indépendant du site officiel, non référencé).
 
-- Version : commission à 18 % du prix des nuits, plus le forfait ménage.
-- Le formulaire fonctionne : les demandes envoyées depuis cette copie arrivent avec « [Aperçu] » dans l'objet.
+- `index.html` : la page d'accueil et tout son contenu
+- `assets/style.css` : couleurs, tailles, mise en page
+- `assets/app.js` : journée animée, répartition des tâches, calcul du mois, prix selon la demande, formulaire
+- `mentions-legales.html`, `cgv.html`, `confidentialite.html`, `404.html`
+
+Tarifs : à changer dans `index.html` (textes) et dans `assets/app.js` (`TAUX` et `MENAGE`).
+Police : Archivo, licence SIL Open Font (`assets/OFL.txt`).

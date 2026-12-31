@@ -105,7 +105,7 @@ def calendrier(t):
             if a <= j < b: c.append('s' + (' d' if j == a else '') + (' f' if j == b - 1 else ''))
         if any(j == b for _, b in sej): c.append('m')
         cases += f'<li class="{" ".join(c)}" style="--i:{j}">{j}</li>'
-    return f'<figure class="mz-cal" role="img" aria-label="{t["cal_d"]}"><figcaption>{t["cal"]}</figcaption><ol class="mz-cal__j" aria-hidden="true">{"".join(f"<li>{x}</li>" for x in t["jours"])}</ol><ol class="mz-cal__g" aria-hidden="true">{cases}</ol><p aria-hidden="true"><i class="s"></i>{t["cal_l"][0]}<i class="m"></i>{t["cal_l"][1]}</p></figure>'
+    return f'<figure class="mz-cal" aria-label="{t["cal_d"]}"><figcaption>{t["cal"]}</figcaption><ol class="mz-cal__j" aria-hidden="true">{"".join(f"<li>{x}</li>" for x in t["jours"])}</ol><ol class="mz-cal__g" aria-hidden="true">{cases}</ol><p aria-hidden="true"><i class="s"></i>{t["cal_l"][0]}<i class="m"></i>{t["cal_l"][1]}</p></figure>'
 
 
 def film_court(lang, r, t, m, hero, pit, li, pts, reperes):
@@ -278,7 +278,7 @@ def accueil(lang):
         <dl class="mz-compte"><div><dt>{t['loyers']}</dt><dd data-k="loyers">{"1 050 €" if lang == "fr" else "€1,050"}</dd></div><div><dt>{t['com']}</dt><dd data-k="com">{"− 158 €" if lang == "fr" else "− €158"}</dd></div><div><dt data-k="mentexte">{t['voytxt']}</dt><dd data-k="men">{"350 €" if lang == "fr" else "€350"}</dd></div></dl>
         <p class="mz-note">{t['calc_n']}</p></div>
     </form>
-    <div class="mz-offres"><div class="mz-offre mz-rv" data-offre-lancement data-incline><h3>{ft}</h3><p>{fp}</p></div><div class="mz-offre mz-rv" data-incline style="--d:.1s"><h3>{t['par_h']}</h3><p>{t['par_p']}</p><a class="mz-lien" href="{r}{t['par_u']}">{t['par_l']}{FLECHE}</a></div></div>
+    <div class="mz-offres"><!-- OFFRE DE LANCEMENT : retirée automatiquement après la date « data-offre-fin » de la balise body --><div class="mz-offre mz-rv" data-offre-lancement data-incline><h3>{ft}</h3><p>{fp}</p></div><div class="mz-offre mz-rv" data-incline style="--d:.1s"><h3>{t['par_h']}</h3><p>{t['par_p']}</p><a class="mz-lien" href="{r}{t['par_u']}">{t['par_l']}{FLECHE}</a></div></div>
   </div></section>
 
   <section class="mz-vraie" id="maison" aria-labelledby="maison-h">

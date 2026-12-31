@@ -73,7 +73,7 @@
     };
 
     /* la photo envoyée : l'image quitte la pièce et vient se ranger dans le message */
-    const vol = document.createElement('div'); vol.className = 'mz-film__vol'; vol.setAttribute('aria-hidden', 'true'); sc.append(vol); const volImg = new Image(); volImg.alt = ''; vol.append(volImg);
+    const vol = document.createElement('div'); vol.className = 'mz-film__vol'; vol.setAttribute('aria-hidden', 'true'); sc.append(vol); const volImg = new Image(4, 3); volImg.alt = ''; vol.append(volImg);
     let but = { x: 0, y: 0, l: 1, h: 1 }, pas1 = 1, photoPrete = false;
     const prepare = () => { if (photoPrete) return; photoPrete = true; const u = `${dossier}${haut.matches ? 'haut' : 'large'}-1770-${haut.matches ? 720 : 1280}.webp`; volImg.src = u; place.style.backgroundImage = `url("${u}")`; };
     const mesureFilm = s => {

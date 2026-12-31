@@ -8,6 +8,7 @@ Sans --officiel, on fabrique un aperçu : pages non indexées, sans mesure d'aud
 Avec --court, l'accueil commence par un film qui se joue tout seul, suivi des sept étapes sur un écran (court.css, court.js) ; sans, le film avance avec le défilement."""
 import html, os, re, shutil, sys
 from pathlib import Path
+from urllib.parse import urljoin
 from bs4 import BeautifulSoup
 
 ICI = Path(__file__).resolve().parent
@@ -23,6 +24,8 @@ P_COURT = ICI.parent / 'court/web' if (ICI.parent / 'court/web').exists() else D
 P_PHOTOS = ICI / 'photos' if (ICI / 'photos').exists() else DEJA / 'images'  # les photos de la maison de Mulsanne
 VERSION = '12'
 MARQUE_JS = "<script>(c=>{c.add('mz-js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){c.add('mz-anime');setTimeout(()=>window.MZ||c.remove('mz-anime'),5000)}})(document.documentElement.classList)</script>"  # si le script d'animation n'arrive pas, tout redevient visible
+if not APERCU:  # le bandeau des cookies va s'ouvrir : sa place est réservée dès le début, pour que le texte ne bouge pas ; rendue si le bandeau n'arrive pas
+    MARQUE_JS = MARQUE_JS.replace('})(document', ";let k=0;try{k=JSON.parse(localStorage.getItem('lmc-cookies')).date}catch(e){}if(Date.now()-k>=15724800000){c.add('a-bandeau');addEventListener('load',()=>document.querySelector('.cookies')||c.remove('a-bandeau'))}})(document", 1)
 
 FLECHE = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h13M11.5 5l5 5-5 5"/></svg>'
 BAS = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v13M5 11.5l5 5 5-5"/></svg>'
@@ -47,7 +50,7 @@ def dedans(e): return e.decode_contents().strip() if e else ''
 
 def typo(t, lang):
     """Espaces insécables avant : ; ? ! € % en français, hors des balises."""
-    if lang != 'fr': return re.sub(r'<[^>]*>|[^<]+', lambda m: m.group(0) if m.group(0).startswith('<') else re.sub(r'(?<=\b24) (?=Hours\b)', '\u00a0', re.sub(r"(?<=\w)'(?=\w|\s|$)", '’', m.group(0))), t)
+    if lang != 'fr': return re.sub(r'<!--.*?-->|<[^>]*>|[^<]+', lambda m: m.group(0) if m.group(0).startswith('<') else re.sub(r'(?<=\b24) (?=Hours\b)', '\u00a0', re.sub(r"(?<=\w)'(?=\w|\s|$)", '’', m.group(0))), t, flags=re.S)
     def morceau(m):
         s = m.group(0)
         if s.startswith('<'): return s
@@ -55,12 +58,13 @@ def typo(t, lang):
         s = re.sub(r'\b([Ll]e|[Aa]u|[Dd]u) (?=Mans\b)', '\\1\u00a0', s)
         s = re.sub(r'(?<=\d) (?=(?:h|min|km|mois|points|jours|ménages|premiers|étapes|Heures|Hours|T\d)\b)', '\u00a0', s)
         return re.sub(r'[ \u202f](?=[:;?!€%»])', '\u00a0', re.sub(r'(?<=«) ', '\u00a0', s))
-    return re.sub(r'<[^>]*>|[^<]+', morceau, t)
+    return re.sub(r'<!--.*?-->|<[^>]*>|[^<]+', morceau, t, flags=re.S)
 
 
 # ---------------------------------------------------------------- éléments communs
 def reseaux_svg():
-    s = soupe(lis('index.html')); return [(a['href'], a['aria-label'], str(a.find('svg'))) for a in s.select('ul.reseaux a')]
+    """Les liens tels que « outils/reseaux.py » les écrit : cet outil continue de marcher sur les nouvelles pages."""
+    return re.search(r'<!-- RESEAUX --><ul class="reseaux">(.*?)</ul><!-- /RESEAUX -->', lis('index.html'), flags=re.S).group(1)
 def rapide_svg():
     s = soupe(lis('index.html')); return [str(x.find('svg')) for x in s.select('nav.qc a')]
 RESEAUX, RAPIDE = reseaux_svg(), rapide_svg()
@@ -72,7 +76,7 @@ def entete(fichier, lang, r, autre):
     return f'''<a class="mz-saut" href="#contenu">{m['saut']}</a>
 <header class="mz-nav">
   <a class="mz-logo" href="{r}{m['accueil']}"><img src="{r}images/logo-lm-horizontal-clair.svg" alt="{m['logo']}" width="128" height="48"></a>
-  <nav class="mz-menu" id="mz-menu" aria-label="{m['nav']}">{liens}<a class="mz-menu__lang" href="{autre}" lang="{m['autrelang']}" hreflang="{m['autrelang']}" aria-label="{m['autrenom']}" style="--i:6">{m['autre']}</a><a class="mz-menu__cta" href="{r}{m['accueil']}#contact" style="--i:7">{m['cta2']}</a><a class="mz-menu__tel" href="tel:+33770883162" style="--i:8">07 70 88 31 62</a></nav>
+  <nav class="mz-menu" id="mz-menu" aria-label="{m['nav']}">{liens}<a class="mz-menu__lang" href="{autre}" lang="{m['autrelang']}" hreflang="{m['autrelang']}" aria-label="{m['autre']}, {m['autrenom']}" style="--i:6">{m['autre']}</a><a class="mz-menu__cta" href="{r}{m['accueil']}#contact" style="--i:7">{m['cta2']}</a><a class="mz-menu__tel" href="tel:+33770883162" style="--i:8">07 70 88 31 62</a></nav>
   <a class="mz-btn mz-nav__cta" href="{r}{m['accueil']}#contact">{m['cta']}</a>
   <button class="mz-burger" type="button" aria-expanded="false" aria-controls="mz-menu" aria-label="{m['ouvre']}" data-ouvre="{m['ouvre']}" data-ferme="{m['ferme']}"><i></i><i></i></button>
 </header>'''
@@ -88,7 +92,6 @@ def pied(lang, r):
     # en anglais, les communes mènent aux vraies pages (en français) au lieu de l'accueil
     noms = {dedans(a): a['href'] for a in soupe(lis('index.html')).select('.footer__zones a')}
     liens_zones = ' '.join(f'<a href="{r}{noms[dedans(a)]}" lang="fr" hreflang="fr">{dedans(a)}</a>' for a in zones.select('a'))
-    res = ''.join(f'<li><a href="{h}" target="_blank" rel="noopener" aria-label="{n}">{v}</a></li>' for h, n, v in RESEAUX)
     legal = dedans(s.select_one('.footer__legal > span'))
     n = iter(range(99)); nom = ''.join('<span>' + ''.join(f'<i style="--i:{next(n)}">{x}</i>' for x in mot.replace(' ', '\u00a0')) + '</span>' for mot in ('Le Mans', 'Conciergerie'))
     return typo(f'''<footer class="mz-pied" aria-label="{m['pied']}">
@@ -97,7 +100,7 @@ def pied(lang, r):
       <div><a class="mz-pied__logo" href="{r}{m['accueil']}"><img src="{r}images/logo-lm-horizontal-clair.svg" alt="{m['logo']}" width="128" height="48" loading="lazy"></a>
         <p class="mz-pied__signe">{dedans(s.select_one('.footer__sign'))}</p><p>{dedans(s.select_one('.footer__lede'))}</p>
         <p class="mz-pied__coord"><a href="tel:+33770883162">07 70 88 31 62</a><br><a href="mailto:lemansconciergerie@gmail.com">lemansconciergerie@gmail.com</a><br>72230 Mulsanne</p>
-        <ul class="mz-pied__reseaux">{res}</ul></div>
+        <!-- RESEAUX --><ul class="mz-pied__reseaux">{RESEAUX}</ul><!-- /RESEAUX --></div>
       {cols}
     </div>
     <nav class="mz-pied__zones" aria-label="{zones['aria-label']}"><span>{dedans(zones.select_one('span'))}</span> {liens_zones}</nav>
@@ -161,7 +164,7 @@ def fichiers():
         for ss in re.findall(r'\s(?:data-)?srcset="([^"]+)"', t): u += [x.split()[0] for x in ss.split(',') if x.strip()]
         for x in u:
             if re.match(r'[a-z]+:', x): continue
-            besoin.add(os.path.relpath(p.parent / x, SORTIE).replace(os.sep, '/'))
+            besoin.add(x[1:] if x.startswith('/') else os.path.relpath(p.parent / x, SORTIE).replace(os.sep, '/'))
     besoin |= {'assets/' + x.relative_to(DOCS / 'assets').as_posix() for d in ('fonts',) for x in (DOCS / 'assets' / d).rglob('*') if x.is_file()}
     n = manque = 0
     for b in sorted(besoin):
@@ -176,6 +179,30 @@ def fichiers():
     print('fichiers copiés', n, 'manquants', manque)
 
 
+def officiel():
+    """Ce que le site officiel a en plus de l'aperçu : suivi du calcul de l'accueil, dates du plan du site, couleurs de l'application."""
+    from datetime import date
+    def change(nom, *paires):
+        t = (DOCS / nom).read_text(encoding='utf-8')
+        for a, b in paires: assert re.search(a, t), (nom, a); t = re.sub(a, b, t)
+        (SORTIE / nom).write_text(t, encoding='utf-8')
+    # le bandeau : plus petit sur téléphone ; tant qu'il est ouvert à l'arrivée, la classe « a-bandeau » décale ce qu'il cacherait
+    petit = """@media(max-width:700px){.cookies{left:8px;bottom:calc(8px + env(safe-area-inset-bottom));width:calc(100vw - 16px);padding:14px 16px 12px;font-size:14px;line-height:1.4}
+.cookies a{white-space:nowrap}.cookies p,.cookies label{margin-bottom:10px}.cookies .cookies__t{margin-bottom:2px}.cookies__b button{padding:8px 6px}}
+@media(min-width:351px) and (max-width:700px){.cookies:not(.cookies--d){display:grid;grid-template-columns:1fr auto;align-items:center}.cookies:not(.cookies--d) p{grid-column:1/-1}.cookies:not(.cookies--d) .cookies__c{width:auto;margin:0 0 0 12px;padding:0 4px}}
+@media(prefers-reduced-motion:no-preference){.cookies{animation:cookies .5s cubic-bezier(.2,.8,.2,1) both}@keyframes cookies{from{opacity:0;transform:translateY(18px)}}}"""
+    change('assets/suivi.js',
+           (r"querySelectorAll\('\[data-calc\]'\)", "querySelectorAll('[data-calc], [data-mz-calc]')"),
+           (r"@media\(min-width:900px\)\{\.cookies\{left:auto;right:16px\}\}", lambda m: m[0] + '\n' + petit),
+           (r"'Learn more'", "'About cookies'"),
+           (r"  let boite = null;\n", "  let boite = null; const place = document.documentElement.classList;\n"),
+           (r"function fermer\(\) \{ if \(boite\) boite\.remove\(\); boite = null; \}", "function fermer() { if (boite) boite.remove(); boite = null; place.remove('a-bandeau'); }"),
+           (r"    fermer\(\);\n    boite = document\.createElement\('div'\);\n    boite\.className = 'cookies';", "    const reserve = !focus || place.contains('a-bandeau'); // le texte de la page se place au-dessus du bandeau\n    fermer();\n    boite = document.createElement('div');\n    boite.className = 'cookies' + (detail ? ' cookies--d' : '');"),
+           (r"    document\.body\.append\(boite\);\n", "    document.body.append(boite); place.toggle('a-bandeau', reserve);\n"))
+    change('sitemap.xml', (r'<lastmod>[^<]*</lastmod>', f'<lastmod>{date.today().isoformat()}</lastmod>'))
+    change('site.webmanifest', (r'"(background_color|theme_color)": "[^"]*"', r'"\1": "#0b111d"'))
+
+
 if __name__ == '__main__':
     for x in ('accueil.py', 'interieur.py'): exec(compile((ICI / x).read_text(encoding='utf-8'), str(ICI / x), 'exec'))
     (SORTIE / 'assets/fonts').mkdir(parents=True, exist_ok=True)
@@ -188,3 +215,4 @@ if __name__ == '__main__':
         for x, a, b in (('accueil.css', '/* ---------- le film ---------- */', '/* ---------- bande de mots ---------- */'), ('accueil.js', '  /* ---------- le film : la même chambre', '  /* ---------- bande de mots')):
             t = (SORTIE / 'assets' / x).read_text(encoding='utf-8'); (SORTIE / 'assets' / x).write_text(t[:t.index(a)] + (ICI / x.replace('accueil', 'court')).read_text(encoding='utf-8') + t[t.index(b):], encoding='utf-8')
     fichiers()
+    if not APERCU: officiel()

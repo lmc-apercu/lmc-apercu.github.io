@@ -22,6 +22,9 @@ Les textes, les prix, les avis et le formulaire viennent des pages du site offic
 
     python3 outils/nouveau-site/construit.py <dossier docs du site officiel> nouveau-site
     python3 outils/nouveau-site/construit.py <dossier docs du site officiel> nouveau-site-court --court
+    python3 outils/nouveau-site/construit.py <dossier docs du site officiel> <copie de ce dossier> --officiel
+
+Le dossier lu est celui des anciennes pages du site officiel (commit `042b01f`), pas celui des nouvelles. `--officiel` fait la version du vrai site : adresses, mesures d'audience et bandeau cookies compris.
 
 - `maison.css`, `accueil.css`, `interieur.css` : couleurs, tailles, mise en page (partout, accueil, pages intérieures) ; `court.css` : le début de la version 2
 - `maison.js` : moteur des animations et menu ; `accueil.*.js` : film, calculateur, avis ; `court.js` : le film de la version 2

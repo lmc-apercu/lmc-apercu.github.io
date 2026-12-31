@@ -2,7 +2,8 @@
 # Aucun style ni script de l'ancien site n'est repris : interieur.css et interieur.js font tout, avec maison.css et maison.js.
 GRANDES = {p.name.rsplit('-', 1)[0] for p in P_OUVERTURE.glob('*-1600.webp')}
 MAISON_SOIR = '1600585154340-be6161a56a0c'
-EXCLUES = {'audit.html', 'conciergerie-airbnb.html', 'en/airbnb-booking-management.html', 'en/audit.html', 'moi.html', '404.html', 'en/404.html'}
+ERREURS = ('404.html', 'en/404.html')
+EXCLUES = {'audit.html', 'conciergerie-airbnb.html', 'en/airbnb-booking-management.html', 'en/audit.html', *(('moi.html', *ERREURS) if APERCU else ())}  # anciennes adresses qui renvoient ailleurs ; dans l'aperçu, ni page d'erreur ni réglage des visites
 COMMUNE_DE = {'conciergerie-allonnes.html': 'Allonnes', 'conciergerie-arnage.html': 'Arnage', 'conciergerie-change.html': 'Changé', 'conciergerie-coulaines.html': 'Coulaines',
               'conciergerie-la-chapelle-saint-aubin.html': 'La Chapelle-Saint-Aubin', 'conciergerie-mulsanne.html': 'Mulsanne', 'conciergerie-ruaudin.html': 'Ruaudin',
               'conciergerie-saint-saturnin.html': 'Saint-Saturnin', 'conciergerie-sarge-les-le-mans.html': 'Sargé-lès-le-Mans', 'conciergerie-yvre-l-eveque.html': 'Yvré-l’Évêque'}
@@ -243,7 +244,7 @@ def mini_film(c):
     """La chambre passe de défaite à prête pendant qu'on descend : cinq images fixes, un trait doré qui balaie l'écran."""
     m = MI[c['lang']]; im = ''.join(f'<div class="mz-mini__i" style="--i:{i}">{film_img(n, c["r"], extra=" loading=" + chr(34) + "lazy" + chr(34))}</div>' for i, n in enumerate(ETATS))
     et = ''.join(f'<li><b>{h}</b><span>{x}</span></li>' for h, x in m['etats'])
-    return f'<section class="mz-mini" role="img" aria-label="{m["mini"]}"><div class="mz-mini__s"><div class="mz-mini__f">{im}<i class="mz-mini__t"></i></div><ol aria-hidden="true">{et}</ol><p aria-hidden="true">{m["illus"]}</p></div></section>'
+    return f'<div class="mz-mini" role="img" aria-label="{m["mini"]}"><div class="mz-mini__s"><div class="mz-mini__f">{im}<i class="mz-mini__t"></i></div><ol aria-hidden="true">{et}</ol><p aria-hidden="true">{m["illus"]}</p></div></div>'
 
 
 SUR_MESURE = {'je': sec_services, 'travail': sec_travail, 'zone': sec_zone, 'audit': sec_audit, 'maison': sec_maison, 'calcul': sec_calcul, 'formules': sec_formules}
@@ -392,6 +393,19 @@ def typo_page(t, lang):
     m = re.split(r'(<(?:script|style)\b.*?</(?:script|style)>)', t, flags=re.S); return ''.join(x if x.startswith(('<script', '<style')) else typo(x, lang) for x in m)
 
 
+def titre_pret(t):
+    """Le titre principal est coupé en mots dans la page elle-même : il s'affiche sans attendre le script."""
+    def coupe(m):
+        i, d = 0, []
+        for x in re.split(r'(<[^>]+>|[ \t\n\r]+)', m[2]):
+            if not x: continue
+            if x.startswith('<'): d.append(x)
+            elif not x.strip(' \t\n\r'): d.append(' ')
+            else: d.append(f'<span class="mz-m"><span style="--i:{i}">{x}</span></span>'); i += 1
+        return f'<h1 id="{m[1]}" class="mz-h1">{"".join(d)}</h1>'
+    return re.sub(r'<h1 id="([^"]+)" data-mots>(.*?)</h1>', coupe, t, count=1, flags=re.S)
+
+
 def corps_kit(main, c):
     """Le contenu d'une page récente : chaque section est refaite, les claires qui se suivent forment une seule feuille."""
     f = c['f']; morceaux = []
@@ -401,9 +415,11 @@ def corps_kit(main, c):
         if 'prose-sec' in k and f == 'contact.html': morceaux.append(('nuit', sec_contact1(sec, c))); continue
         if 'prose-sec' in k:  # textes légaux et remerciement
             p = sec.select_one('.prose'); titre = dedans(p.h1); p.h1.decompose()
-            if sec.has_attr('data-form-sent'):
+            if p.select_one('[data-texte]'):  # réglage des visites : le script de la page change le titre et le texte
+                boutons(p); [x.attrs.pop('class', None) for x in p.select('.t-lead')]; morceaux.append(('nuit', simple(titre).replace(' data-mots', ' data-titre'))); morceaux.append(('creme', f'<div class="mz-sec mz-loi"><div class="mz-in"><div class="mz-prose mz-texte">{dedans(p)}</div></div></div>')); continue
+            if sec.has_attr('data-form-sent') or f in ERREURS:
                 boutons(p); [x.attrs.pop('class', None) for x in p.select('a.link')]; ps = p.select('p')
-                morceaux.append(('nu', f'<section class="mz-fin mz-merci" aria-labelledby="hero-h" data-form-sent><div class="mz-fin__ph" aria-hidden="true">{film_img("2070", c["r"], extra=" fetchpriority=" + chr(34) + "high" + chr(34))}</div><h1 id="hero-h" data-mots>{titre}</h1>' + ''.join(f'<p class="mz-rv" style="--d:{j * .1:.1f}s">{dedans(x)}</p>' for j, x in enumerate(ps)) + f'<div class="mz-btns btn-row mz-rv" style="--d:.2s">{dedans(p.select_one(".mz-btns"))}</div></section>')); continue
+                morceaux.append(('nu', f'<section class="mz-fin mz-merci" aria-labelledby="hero-h"{" data-form-sent" if f not in ERREURS else ""}><div class="mz-fin__ph" aria-hidden="true">{film_img("2070", c["r"], extra=" fetchpriority=" + chr(34) + "high" + chr(34))}</div><h1 id="hero-h" data-mots>{titre}</h1>' + ''.join(f'<p class="mz-rv" style="--d:{j * .1:.1f}s">{dedans(x)}</p>' for j, x in enumerate(ps)) + f'<div class="mz-btns btn-row mz-rv" style="--d:.2s">{dedans(p.select_one(".mz-btns"))}</div></section>')); continue
             [x.attrs.pop('class', None) for x in p.select('a.link')]; morceaux.append(('nuit', simple(titre))); morceaux.append(('creme', f'<div class="mz-sec mz-loi"><div class="mz-in"><div class="mz-prose mz-texte">{dedans(p)}</div></div></div>')); continue
         if i == 'contact' and f == 'contact.html': morceaux.append(('nu', sec_contact2(sec, c))); continue
         if i == 'audit' and not sec.select_one('.section-head--split'): raise SystemExit('audit inattendu : ' + f)
@@ -438,7 +454,7 @@ def page(f):
     if f in COMMUNE_DE: c['mini'] = 'service'
     elif f == 'co-hote-airbnb-le-mans.html': c['mini'] = 'methode'
     elif f == 'gestion-location-courte-duree-le-mans.html': c['mini'] = 'delegue'
-    main = F(re.sub(r'<!--.*?-->', '', t[t.index('<main'):t.index('</main>') + 7], flags=re.S)).main
+    main = F(re.sub(r'<!--(?!\s*(?:TODO|À COMPLÉTER|/?OFFRE DE LANCEMENT)).*?-->', '', t[t.index('<main'):t.index('</main>') + 7], flags=re.S)).main
     if main.article and main.article.select_one('nav.toc'): prog, corps = article(main, c, ancien)
     elif f == 'blog.html': corps = liste_articles(main, c)
     elif f == 'en/blog.html': corps = liste_anglaise(main, c)
@@ -451,9 +467,9 @@ def page(f):
     sprite = re.search(r'<svg width="0" height="0"[^>]*>.*?</svg>', t, flags=re.S) if '#i-' in corps else None
     if sprite:  # seulement les pictogrammes utilisés
         u = set(re.findall(r'#(i-[a-z0-9-]+)', corps)); sprite = '<svg width="0" height="0" style="position:absolute" aria-hidden="true">' + ''.join(x for x in re.findall(r'<symbol.*?</symbol>', sprite.group(0), flags=re.S) if re.search(r'id="([^"]+)"', x).group(1) in u) + '</svg>\n'
-    apres = t[t.index('</main>'):]; scripts = ''.join(x + '\n' for x in re.findall(r'<script[^>]*src="[^"]*suivi\.js[^"]*"[^>]*></script>', apres))
+    apres = t[t.index('</main>'):]; scripts = ''.join(x + '\n' for x in re.findall(r'<script[^>]*src="[^"]*suivi\.js[^"]*"[^>]*></script>', apres) + re.findall(r'<script>\s*/\* Adresse personnelle.*?</script>', apres, flags=re.S))
     que = f'<script src="{r}assets/que-faire.js" defer></script>\n' if 'dialog' in corps and 'fiche' in corps else ''
-    offre = re.search(r'data-offre-fin="[^"]*"', t); milieu = typo_page(f'<main id="contenu">\n{corps}{fin}\n</main>', lang)
+    offre = re.search(r'data-offre-fin="[^"]*"', t); milieu = titre_pret(typo_page(f'<main id="contenu">\n{corps}{fin}\n</main>', lang))
     x = f'''<!doctype html>
 <html lang="{lang}">
 {tete_interieure(t, r)}
@@ -467,7 +483,14 @@ def page(f):
 {que}{scripts}</body>
 </html>
 '''
-    return liens_locaux(nettoie_tete(x), r, lang)
+    x = liens_locaux(nettoie_tete(x), r, lang); return absolu(x, f) if f in ERREURS else x
+
+
+def absolu(x, f):
+    """Page d'erreur : GitHub la montre à n'importe quelle adresse, ses liens doivent donc partir de la racine du site."""
+    def u(h): return h if re.match(r'[a-z]+:|#|/', h) else urljoin('/' + f, h)
+    x = re.sub(r'(\s(?:href|src)=")([^"]+)"', lambda m: f'{m.group(1)}{u(m.group(2))}"', x)
+    return re.sub(r'(\s(?:imagesrcset|srcset)=")([^"]+)"', lambda m: m.group(1) + ', '.join(' '.join([u(y.split()[0]), *y.split()[1:]]) for y in m.group(2).split(',')) + '"', x)
 
 
 def toutes():

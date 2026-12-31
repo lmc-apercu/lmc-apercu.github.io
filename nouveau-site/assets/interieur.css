@@ -31,7 +31,9 @@ html.mz-anime .mz-faits>div>*{animation:mz-monte .9s var(--mz-doux) 1.1s both}
 html.mz-anime .mz-faits>div::before{animation:mz-trait 1.2s cubic-bezier(.6,0,.2,1) .95s both}
 html.mz-anime .mz-faits>div:nth-child(2)>*,html.mz-anime .mz-faits>div:nth-child(2)::before{animation-delay:1.2s}
 html.mz-anime .mz-faits>div:nth-child(3)>*,html.mz-anime .mz-faits>div:nth-child(3)::before{animation-delay:1.3s}
-html.mz-anime .mz-ouvre h1.est-vu .mz-m>span{transition-delay:calc(var(--i)*48ms + .4s)}
+html.mz-anime .mz-h1 .mz-m>span{animation:mz-mot 1s var(--mz-doux) both;animation-delay:calc(var(--i)*48ms + .1s)}
+html.mz-anime .mz-ouvre .mz-h1 .mz-m>span{animation-delay:calc(var(--i)*48ms + .4s)}
+@keyframes mz-mot{from{transform:translateY(118%) rotate(5deg)}}
 @keyframes mz-ouverture{from{clip-path:inset(17% 24% 33% round 34px)}to{clip-path:inset(0 0 0 round 0px)}}
 @keyframes mz-recul{from{scale:1.34}to{scale:1.02}}
 @keyframes mz-monte{from{opacity:0;translate:0 38px}}
@@ -223,8 +225,11 @@ html.mz-anime .mz-duel:not(.est-vu) i{transform:scaleX(.06)}
 .mz-je.est-fixe .mz-je__v img{height:100%;aspect-ratio:auto;scale:1.2;transition:scale 1.5s cubic-bezier(.3,0,.1,1)}
 .mz-je.est-fixe .mz-je__v figure.est-la img{scale:1.02}
 .mz-je.est-fixe .mz-je__l{padding:12vh 0 26vh}
-.mz-je.est-fixe .mz-je__l>li{display:flex;flex-direction:column;justify-content:center;min-height:52vh;margin:0;opacity:.2;transform:translateX(0);transition:opacity .5s,transform .7s var(--mz-doux)}
-.mz-je.est-fixe .mz-je__l>li.est-la{opacity:1;transform:translateX(18px)}
+.mz-je.est-fixe .mz-je__l>li{display:flex;flex-direction:column;justify-content:center;min-height:52vh;margin:0;transform:translateX(0);transition:transform .7s var(--mz-doux)}
+.mz-je.est-fixe .mz-je__l>li>:is(h3,p){transition:opacity .5s}
+.mz-je.est-fixe .mz-je__l>li:not(.est-la)>h3{opacity:.4}
+.mz-je.est-fixe .mz-je__l>li:not(.est-la)>p{opacity:.66}
+.mz-je.est-fixe .mz-je__l>li.est-la{transform:translateX(18px)}
 .mz-je.est-fixe .mz-je__l h3{margin-top:0}
 
 /* ---------- qui suis-je ---------- */
@@ -322,6 +327,9 @@ html.mz-anime .mz-fin.est-allume::before{opacity:.8}
 .mz-int .mz-loi h2{max-width:none;margin-top:1.6em;font-size:clamp(25px,2.2vw,34px);line-height:1.15}
 .mz-loi .mz-texte{max-width:760px;margin:0 auto}
 .mz-loi .mz-texte>:first-child{margin-top:0!important}
+.mz-loi .mz-btn:not(.mz-btn--plein){color:var(--mz-nuit)}
+/* bandeau des cookies ouvert à l'arrivée (site officiel) : sur téléphone, le texte d'ouverture se place au-dessus */
+@media(max-width:700px) and (min-height:620px){html.a-bandeau :is(.mz-ouvre,.mz-bonjour,.mz-merci){padding-bottom:calc(218px + env(safe-area-inset-bottom))}html.mz-anime :is(.mz-ouvre,.mz-bonjour,.mz-merci){transition:padding-bottom .7s var(--mz-doux)}}
 .mz-int .mz-texte>:is(p,ul,ol){margin-top:1.05em}
 .mz-int .mz-texte>h2+*{margin-top:.8em}
 .mz-int .mz-texte>h2{max-width:none;margin-top:2em;font-size:clamp(28px,2.7vw,42px);line-height:1.1;scroll-margin-top:calc(var(--mz-barre) + 16px)}

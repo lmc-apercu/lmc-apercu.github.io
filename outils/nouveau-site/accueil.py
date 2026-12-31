@@ -103,6 +103,42 @@ def calendrier(t):
     return f'<figure class="mz-cal" role="img" aria-label="{t["cal_d"]}"><figcaption>{t["cal"]}</figcaption><ol class="mz-cal__j" aria-hidden="true">{"".join(f"<li>{x}</li>" for x in t["jours"])}</ol><ol class="mz-cal__g" aria-hidden="true">{cases}</ol><p aria-hidden="true"><i class="s"></i>{t["cal_l"][0]}<i class="m"></i>{t["cal_l"][1]}</p></figure>'
 
 
+def film_court(lang, r, t, m, hero, pit, li, pts, reperes):
+    """Le début court : le film se joue tout seul en une dizaine de secondes, puis les sept étapes tiennent sur un écran."""
+    temps = (P_COURT / 'film-court.json').read_text().strip()
+    fini = f'<source media="(prefers-reduced-motion:reduce) and (max-aspect-ratio:1/1)" srcset="{r}images/film/haut-2070-1080.webp" width="1080" height="1920"><source media="(prefers-reduced-motion:reduce)" srcset="{r}images/film/large-2070-1920.webp" width="1920" height="1080">'  # sans animation : la chambre déjà prête
+    image = film_img('0000', r, extra=' fetchpriority="high"').replace('<picture>', '<picture>' + fini, 1)
+    noms = [dedans(x.h3) for x in li]; noms[4] = ('Contrôle :' if lang == 'fr' else 'Check:') + ' <span class=mz-nb><b data-points>0</b>/20</span><em> points</em>'
+    noms = ''.join(f'<span{" class=est-la" if i == 0 else ""}>{x}</span>' for i, x in enumerate(noms))
+    mots = dict(pause='Pause', lire='Lire', revoir='Revoir', pause_f='Mettre le film en pause', lire_f='Lire le film', revoir_f='Revoir le film', suite='Voir les 7 étapes') if lang == 'fr' else dict(pause='Pause', lire='Play', revoir='Replay', pause_f='Pause the film', lire_f='Play the film', revoir_f='Replay the film', suite='See the 7 steps')
+    icones = '<svg data-i="pause" viewBox="0 0 20 20" aria-hidden="true"><path d="M7 4.5v11M13 4.5v11"/></svg><svg data-i="lire" viewBox="0 0 20 20" aria-hidden="true"><path d="M6.5 4.2l9 5.8-9 5.8z"/></svg><svg data-i="revoir" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 10a6 6 0 1 0 1.9-4.4M4 3.4v3h3"/></svg>'
+    h1 = re.sub(r'(<span class="mz-m"><span style="--i:\d+">(?:au|Le)</span></span> <span class="mz-m"><span style="--i:\d+">Mans,</span></span>)', r'<span class="mz-nb">\1</span>', en_mots(t['h1'])); assert 'mz-nb' in h1  # « au Mans » reste sur la même ligne
+    def heure(x): return re.sub(r'^(\d+)\s*h\s*(\d+)$', r'\1<u> h </u>\2', dedans(x.time))
+    etapes = ''.join(f'<li class="mz-rv" id="etape-{p[0]}" style="--d:{i % 4 * .09:.2f}s"><time>{heure(x)}</time><h3>{dedans(x.h3)}</h3><p>{dedans(x.p).replace("check-list", "<span class=mz-nb>check-list</span>")}</p></li>' for i, (p, x) in enumerate(zip(PAS, li)))
+    return f'''  <section class="mz-bref" id="film" aria-labelledby="titre" data-dossier="{r}images/film/" data-v="{VERSION}" data-temps='{temps}'>
+    <div class="mz-bref__scene">
+      <div class="mz-bref__image"><div class="mz-film__cadre">{image}<video muted playsinline preload="none" disablepictureinpicture disableremoteplayback tabindex="-1" aria-hidden="true"></video><div class="mz-film__net" aria-hidden="true"></div><div class="mz-film__points" aria-hidden="true">{pts}</div></div><div class="mz-bref__voile"></div><div class="mz-film__eclair"></div></div>
+      <div class="mz-bref__t">
+        <p class="mz-sur">{dedans(hero.select_one('.hero-notice'))}</p>
+        <h1 id="titre">{h1}</h1>
+      </div>
+      <div class="mz-bref__p">
+        <p>{dedans(hero.select_one('.hero__lead')).replace('je m’occupe', 'je&nbsp;m’occupe')}</p>
+        <div class="mz-btns"><a class="mz-btn mz-btn--plein" href="#contact">{m['cta2']}</a><a class="mz-btn mz-bref__suite" href="#pit-stop">{mots['suite']}</a></div>
+      </div>
+      <div class="mz-bref__msg" aria-hidden="true"><img src="{r}images/logo-icone.svg" alt="" width="42" height="42"><p><small>{t['exemple']}</small>{t['msg1']}</p><img class="mz-bref__ph" src="{r}images/film/haut-1770-720.webp" alt="" width="64" height="64" loading="lazy"></div>
+      <div class="mz-bref__lect">{horloge_h(lang)}<p class="mz-bref__nom" aria-hidden="true">{noms}</p><button class="mz-bref__b" type="button" data-etat="pause" aria-label="{mots['pause_f']}" data-pause="{mots['pause']}" data-lire="{mots['lire']}" data-revoir="{mots['revoir']}" data-pause-film="{mots['pause_f']}" data-lire-film="{mots['lire_f']}" data-revoir-film="{mots['revoir_f']}">{icones}<span>{mots['pause']}</span></button></div>
+      <nav class="mz-bref__temps" aria-label="{t['etapes']}">{reperes}</nav>
+    </div>
+  </section>
+
+  <section class="mz-sec mz-jour" id="pit-stop" aria-labelledby="jour-h"><div class="mz-in">
+    <div class="mz-jour__t"><h2 id="jour-h" data-mots>{dedans(pit.h2)}</h2><p class="mz-chapo mz-rv">{dedans(pit.select_one('.t-lead'))}</p></div>
+    <ol class="mz-jour__l">{etapes}<li class="mz-jour__fin mz-rv" style="--d:.27s"><div class="mz-btns"><a class="mz-btn mz-btn--plein" href="#contact">{m['cta2']}</a><a class="mz-btn" href="{r}{t['fini_u']}">{t['fini']}</a></div></li></ol>
+    <p class="mz-note">{t['legende']} {dedans(pit.select_one('.tl__note'))}</p>
+  </div></section>'''
+
+
 def accueil(lang):
     f = 'index.html' if lang == 'fr' else 'en/index.html'; r = '' if lang == 'fr' else '../'; brut = lis(f); s = soupe(brut); t = H[lang]; m = MOTS[lang]
     if lang == 'fr':  # légendes et textes alternatifs des photos : ceux de la page Mulsanne
@@ -180,9 +216,8 @@ def accueil(lang):
     form = re.sub(r'<form class="form[^"]*"', f'<form class="form mz-rv" data-pas1="{t["pas1"]}" data-pas2="{t["pas2"]}" data-continuer="{t["continuer"]}" data-retour="{t["retour"]}"', form).replace('class="btn btn--primary"', 'class="mz-btn mz-btn--plein"').replace('class="link" ', '').replace(' class="link"', '')
     bande = ''.join(f'<span>{x}</span><svg viewBox="0 0 20 20"><path d="M10 0l3 7 7 3-7 3-3 7-3-7-7-3 7-3z"/></svg>' for x in t['bande'])
 
-    corps = f'''<div class="mz-prog" aria-hidden="true"></div>
-<main id="contenu">
-  <section class="mz-film" id="film" aria-labelledby="titre" style="--U:{FILM_U}" data-dossier="{r}images/film/" data-v="{VERSION}">
+    if COURT: film = film_court(lang, r, t, m, hero, pit, li, pts, reperes)
+    else: film = f'''  <section class="mz-film" id="film" aria-labelledby="titre" style="--U:{FILM_U}" data-dossier="{r}images/film/" data-v="{VERSION}">
     <div class="mz-film__scene">
       <div class="mz-film__fenetre"><div class="mz-film__cadre">{film_img('0000', r, extra=' fetchpriority="high"')}<canvas aria-hidden="true"></canvas><div class="mz-film__net" aria-hidden="true"></div><div class="mz-film__points" aria-hidden="true">{pts}</div></div></div>
       <div class="mz-film__voile" aria-hidden="true"></div>
@@ -203,7 +238,11 @@ def accueil(lang):
       <div class="mz-film__bas"><p class="mz-film__legende">{t['legende']} {dedans(pit.select_one('.tl__note'))}</p><nav class="mz-film__temps" aria-label="{t['etapes']}">{reperes}</nav><a class="mz-film__passer" href="#gardez">{t['passer']}{BAS}</a></div>
     </div>
     {ancres}
-  </section>
+  </section>'''
+
+    corps = f'''<div class="mz-prog" aria-hidden="true"></div>
+<main id="contenu">
+{film}
 
   <div class="mz-bande" aria-hidden="true"><div class="mz-bande__r">{bande * 4}</div><div class="mz-bande__r mz-bande__r--vide">{bande * 4}</div></div>
 

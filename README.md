@@ -11,16 +11,21 @@ En ligne : https://lmc-apercu.github.io (indépendant du site officiel, non réf
 Tarifs : à changer dans `index.html` (textes) et dans `assets/app.js` (`TAUX` et `MENAGE`).
 Police : Archivo, licence SIL Open Font (`assets/OFL.txt`).
 
-## `nouveau-site/` : le nouveau design, page par page
+## Le nouveau design, page par page, en deux versions
 
-En ligne : https://lmc-apercu.github.io/nouveau-site/ (aperçu non référencé, sans mesure d'audience ; le site officiel n'est pas modifié).
+Aperçus non référencés, sans mesure d'audience ; le site officiel n'est pas modifié.
+
+- Version 1, `nouveau-site/` : https://lmc-apercu.github.io/nouveau-site/ : au début, le film avance quand on fait défiler la page
+- Version 2, `nouveau-site-court/` : https://lmc-apercu.github.io/nouveau-site-court/ : le film se joue tout seul en dix secondes, puis les sept étapes tiennent sur un écran ; le reste est identique
 
 Les textes, les prix, les avis et le formulaire viennent des pages du site officiel. Le générateur `outils/nouveau-site/construit.py` les habille avec le nouveau design :
 
     python3 outils/nouveau-site/construit.py <dossier docs du site officiel> nouveau-site
+    python3 outils/nouveau-site/construit.py <dossier docs du site officiel> nouveau-site-court --court
 
-- `maison.css`, `interieur.css` : couleurs, tailles, mise en page (accueil, puis pages intérieures)
-- `maison.js` : visite de la maison au défilement, menu, calculateur, avant/après, formulaire
+- `maison.css`, `accueil.css`, `interieur.css` : couleurs, tailles, mise en page (partout, accueil, pages intérieures) ; `court.css` : le début de la version 2
+- `maison.js` : moteur des animations et menu ; `accueil.*.js` : film, calculateur, avis ; `court.js` : le film de la version 2
+- `film-court/` : fabrique les deux vidéos de la version 2 à partir des images du film
 - il faut Python 3 avec `beautifulsoup4` et `lxml`
 
 Police ajoutée : Newsreader, licence SIL Open Font (`nouveau-site/assets/fonts/OFL-Newsreader.txt`).

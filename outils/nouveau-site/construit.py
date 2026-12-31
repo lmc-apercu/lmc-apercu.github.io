@@ -1,22 +1,25 @@
 #!/usr/bin/env python3
 """Site animé « la chambre se prépare toute seule » : fabrique le site complet à partir des pages officielles.
 
-    python3 construit.py <docs du site officiel> <dossier de sortie> [--officiel]
+    python3 construit.py <docs du site officiel> <dossier de sortie> [--officiel] [--court]
 
 Les textes, les prix, les avis et le formulaire viennent des pages officielles : ils ne sont écrits qu'à un seul endroit.
-Sans --officiel, on fabrique un aperçu : pages non indexées, sans mesure d'audience, liens qui restent dans l'aperçu."""
+Sans --officiel, on fabrique un aperçu : pages non indexées, sans mesure d'audience, liens qui restent dans l'aperçu.
+Avec --court, l'accueil commence par un film qui se joue tout seul, suivi des sept étapes sur un écran (court.css, court.js) ; sans, le film avance avec le défilement."""
 import html, os, re, shutil, sys
 from pathlib import Path
 from bs4 import BeautifulSoup
 
 ICI = Path(__file__).resolve().parent
 DOCS, SORTIE = Path(sys.argv[1]).resolve(), Path(sys.argv[2]).resolve()
-APERCU = '--officiel' not in sys.argv
-ADRESSE = 'https://lmc-apercu.github.io/nouveau-site/'  # où l'aperçu est publié
+APERCU, COURT = '--officiel' not in sys.argv, '--court' in sys.argv
+NOM = 'nouveau-site-court' if COURT else 'nouveau-site'
+ADRESSE = f'https://lmc-apercu.github.io/{NOM}/'  # où l'aperçu est publié
 SITE = 'https://lemansconciergerie.fr/'
-TRAVAIL, DEJA = ICI.parent / 'sortie', ICI.parent.parent / 'nouveau-site'  # photos et police préparées : dossier de travail, sinon l'aperçu déjà publié
+TRAVAIL, DEJA = ICI.parent / 'sortie', ICI.parent.parent / NOM  # photos et police préparées : dossier de travail, sinon l'aperçu déjà publié
 P_OUVERTURE, P_FONTES = (TRAVAIL / 'hero', TRAVAIL / 'fonts') if TRAVAIL.exists() else (DEJA / 'images/ouverture', DEJA / 'assets/fonts')
 P_FILM = ICI.parent.parent / 'film/web' if (ICI.parent.parent / 'film/web').exists() else DEJA / 'images/film'  # film, images fixes et gros plans calculés en 3D
+P_COURT = ICI.parent / 'court/web' if (ICI.parent / 'court/web').exists() else DEJA / 'images/film'  # le film court, en vidéo
 VERSION = '12'
 MARQUE_JS = "<script>(c=>{c.add('mz-js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){c.add('mz-anime');setTimeout(()=>window.MZ||c.remove('mz-anime'),5000)}})(document.documentElement.classList)</script>"  # si le script d'animation n'arrive pas, tout redevient visible
 
@@ -148,7 +151,9 @@ def fichiers():
         if source.resolve() != cible.resolve(): shutil.copy(source, cible)
     for d, cible, motif in ((P_FONTES, 'assets/fonts', '*'), (P_FILM, 'images/film', '*')):
         for x in d.glob(motif):
-            if not x.name.startswith('gros-reassort'): copie(x, SORTIE / cible / x.name)  # ce gros plan ne sert nulle part
+            if not x.name.startswith(('gros-reassort', 'film-') if COURT else 'gros-reassort'): copie(x, SORTIE / cible / x.name)  # ce gros plan ne sert nulle part ; le début court n'a pas besoin des images du film une par une
+    if COURT:
+        for x in P_COURT.glob('film-court*'): copie(x, SORTIE / 'images/film' / x.name)
     besoin = {'images/logo-lm-horizontal-clair.svg'}
     for p in SORTIE.rglob('*.html'):
         t = p.read_text(encoding='utf-8'); u = re.findall(r'\s(?:data-)?(?:src|href|poster)="([^"#?]+)', t)
@@ -175,5 +180,9 @@ if __name__ == '__main__':
     for l in ('fr', 'en'):
         f, p = accueil(l); (SORTIE / f).parent.mkdir(parents=True, exist_ok=True); (SORTIE / f).write_text(p, encoding='utf-8'); print(f, len(p))
     toutes()
-    for x in ('maison.css', 'maison.js', 'accueil.css', 'accueil.js', 'interieur.css', 'interieur.js'): shutil.copy(ICI / x, SORTIE / 'assets' / x)
+    for x in ('maison.css', 'maison.js', 'accueil.css', 'interieur.css', 'interieur.js'): shutil.copy(ICI / x, SORTIE / 'assets' / x)
+    (SORTIE / 'assets/accueil.js').write_text(''.join((ICI / f'accueil.{x}.js').read_text(encoding='utf-8') for x in ('tete', 'calc', 'fin')), encoding='utf-8')
+    if COURT:  # le début court remplace le film long, dans le style et dans le script
+        for x, a, b in (('accueil.css', '/* ---------- le film ---------- */', '/* ---------- bande de mots ---------- */'), ('accueil.js', '  /* ---------- le film : la même chambre', '  /* ---------- bande de mots')):
+            t = (SORTIE / 'assets' / x).read_text(encoding='utf-8'); (SORTIE / 'assets' / x).write_text(t[:t.index(a)] + (ICI / x.replace('accueil', 'court')).read_text(encoding='utf-8') + t[t.index(b):], encoding='utf-8')
     fichiers()

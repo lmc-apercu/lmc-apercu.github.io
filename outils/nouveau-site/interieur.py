@@ -195,8 +195,8 @@ def sec_maison(sec, c):
     """Les vraies photos de la maison de Mulsanne : trois colonnes qui n'avancent pas à la même vitesse."""
     fig = ''
     for i, f in enumerate(sec.select('figure.tile')):
-        im = f.img; im['sizes'] = '(max-width:700px) 46vw, 380px'; im['loading'] = 'lazy'; fig += f'<figure class="mz-tuile" data-col="{i % 3}"><div>{im}</div><figcaption>{dedans(f.figcaption)}</figcaption></figure>'
-    q = sec.select_one('figure.quote'); pr = ''.join(f'<p class="{"mz-petit" if "t-small" in p.get("class", []) else ""} mz-rv">{dedans(p)}</p>'.replace('class=" mz-rv"', 'class="mz-rv"') for p in sec.select('.prose > p'))
+        im = img_maison(re.search(r'maison-mulsanne-([a-z-]+)-1200', f.img['src']).group(1), c['r'], '(max-width:700px) 72vw, 600px', f.img['alt']); fig += f'<figure class="mz-tuile" data-col="{i % 3}"><div>{im}</div><figcaption>{dedans(f.figcaption)}</figcaption></figure>'
+    q = sec.select_one('figure.quote'); pr = ''.join(f'<p class="{"mz-petit" if "t-small" in p.get("class", []) else ""} mz-rv">{dedans(p)}</p>'.replace('class=" mz-rv"', 'class="mz-rv"') for p in sec.select('.prose > p')); accord = 'Photos publiées avec l’accord de l’hôte.'; assert accord in pr; pr = pr.replace(accord, H['fr']['vrai_n'])
     return f'''<section class="mz-sec mz-chez" id="maison" aria-labelledby="maison-h"><div class="mz-in"><div class="mz-tete2"><h2 id="maison-h" data-mots>{dedans(sec.h2)}</h2><p class="mz-chapo mz-rv">{dedans(sec.select_one('.t-lead'))}</p></div>
     <div class="mz-tuiles">{fig}</div>
     <div class="mz-grille"><div class="mz-prose mz-col span-6">{pr}</div><figure class="mz-cite span-5 start-8 mz-rv"><blockquote>{dedans(q.blockquote)}</blockquote><figcaption>{dedans(q.figcaption)}</figcaption></figure></div></div></section>'''

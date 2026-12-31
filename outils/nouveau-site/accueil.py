@@ -17,7 +17,7 @@ H = {
                legende='Images 3D d’illustration.', compte='points vérifiés', fini='Voir les tarifs', fini_u='tarifs.html', exemple='Exemple de message', msg1='Bonjour, le ménage est fini. Voici les photos de votre logement.', msg2='Vos voyageurs peuvent entrer à partir de 16 h. Les clés sont dans la boîte.', soir='14:30',
                bande=['Ménage', 'Linge', 'Messages', 'Boîte à clés', 'Photos', 'Réassort'], manif='Vous gardez votre annonce, vos prix et vos revenus. Je m’occupe de tout le reste : l’arrivée des voyageurs, les messages, le ménage, le linge et les photos.',
                serv_l='Tous les services', serv_u='services.html', opt_h='En option', prec='Service précédent', suiv='Service suivant',
-               vrai_s='Et en vrai ?', vrai_h='Une maison dont je m’occupe, à Mulsanne', vrai_p='La chambre du film est en 3D. Ces photos-là montrent une vraie maison : quatre chambres, un jardin et huit couchages, dans un lotissement calme.', vrai_n='Photos publiées avec l’accord de l’hôte.', vrai_l='La conciergerie à Mulsanne',
+               vrai_s='Et en vrai ?', vrai_h='Une maison dont je m’occupe, à Mulsanne', vrai_p='La chambre du film est en 3D. Ces photos-là montrent une vraie maison : quatre chambres, un jardin et huit couchages, dans un lotissement calme.', vrai_n='Photos retouchées par IA (lumière et linge de lit), publiées avec l’accord de l’hôte.', vrai_l='La conciergerie à Mulsanne',
                prix_h='Sur 100 € de nuits louées, je prends 15 €', prix_p='C’est ma commission : 15 % du prix des nuits. Le reste vous revient. S’y ajoute un forfait ménage et linge à chaque séjour.', prix_u='100 cercles, dont 15 dorés : 15 % pour la conciergerie', prix_vous='pour vous', prix_moi='pour moi', forfait='Forfait ménage et linge, à chaque séjour',
                calc_h='Calculez ce qu’il vous reste', type='Votre logement', nuit='Prix par nuit', nuits='Nuits louées par mois', sejours='Séjours par mois', qui='Qui paie le ménage ?', voy='Mes voyageurs', moi='Moi', reste='Il vous reste', loyers='Nuits louées', com='Commission de 15 %', voytxt='Ménage et linge, payés par vos voyageurs', moitxt='Ménage et linge',
                calc_n='Simulation à partir de vos chiffres, pas une promesse de revenus. Hors frais de plateforme, charges et impôts. Tout est calculé dans votre navigateur : rien n’est envoyé.',
@@ -29,7 +29,7 @@ H = {
                legende='3D illustration images.', compte='points checked', fini='See the prices', fini_u='en/pricing.html', exemple='Sample message', msg1='Hello, the cleaning is done. Here are the photos of your property.', msg2='Your guests can check in from 4pm. The keys are in the box.', soir='14:30',
                bande=['Cleaning', 'Linen', 'Messages', 'Key box', 'Photos', 'Restocking'], manif='You keep your listing, your prices and your income. I handle everything else: guest check-in, messages, cleaning, linen and photos.',
                serv_l='All services', serv_u='en/services.html', opt_h='Optional extras', prec='Previous service', suiv='Next service',
-               vrai_s='And in real life?', vrai_h='A house I look after, in Mulsanne', vrai_p='The bedroom in the film is 3D. These photos show a real house: four bedrooms, a garden and room for eight guests, on a quiet estate.', vrai_n='Photos published with the host’s permission.', vrai_l='',
+               vrai_s='And in real life?', vrai_h='A house I look after, in Mulsanne', vrai_p='The bedroom in the film is 3D. These photos show a real house: four bedrooms, a garden and room for eight guests, on a quiet estate.', vrai_n='Photos retouched with AI (light and bed linen), published with the host’s permission.', vrai_l='',
                prix_h='For every €100 of nights booked, I take €15', prix_p='That is my commission: 15% of the price of the nights. The rest is yours. On top of that comes a cleaning and linen fee for each stay.', prix_u='100 dots, 15 of them gold: 15% for the concierge', prix_vous='for you', prix_moi='for me', forfait='Cleaning and linen fee, for each stay',
                calc_h='Work out what you keep', type='Your property', nuit='Price per night', nuits='Nights booked per month', sejours='Stays per month', qui='Who pays for the cleaning?', voy='My guests', moi='I do', reste='You keep', loyers='Nights booked', com='15% commission', voytxt='Cleaning and linen, paid by your guests', moitxt='Cleaning and linen',
                calc_n='An estimate based on your own figures, not a promise of income. Platform fees, running costs and taxes not included. Everything is worked out in your browser: nothing is sent.',
@@ -46,6 +46,11 @@ MAISON = {  # photos réelles de la maison de Mulsanne : (légende fr, texte fr,
     'chambre': ('Une chambre', 'Chambre de la maison de Mulsanne', 'A bedroom', 'Bedroom in the Mulsanne house'),
     'chambre-etage': ('Une chambre à l’étage', 'Chambre à l’étage de la maison de Mulsanne', 'A bedroom upstairs', 'Upstairs bedroom in the Mulsanne house'),
 }
+PHOTOS = {'jardin': (1920, (400, 800, 1200))}  # largeur de la plus grande image et des plus petites ; les autres photos font 1152 points
+def img_maison(nom, r, taille, texte):
+    """Une photo de la maison de Mulsanne : les photos retouchées de décembre 2026, à la place de celles des pages officielles."""
+    l, p = PHOTOS.get(nom, (1152, (400, 800))); b = f'{r}images/maison-mulsanne-{nom}'
+    return f'<img src="{b}.webp" srcset="{"".join(f"{b}.w{x}.webp {x}w, " for x in p)}{b}.webp {l}w" sizes="{taille}" alt="{html.escape(texte)}" width="{l}" height="{l * 3 // 4}" loading="lazy" decoding="async">'
 COCHE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5 12.5l4.6 4.6L19 7.4"/></svg>'
 
 
@@ -184,9 +189,7 @@ def accueil(lang):
     curseur = f'''<figure class="mz-cmp"><div class="mz-cmp__cadre" data-curseur="{t['glisse']}">{image(im[0])}<div class="mz-cmp__avant">{image(im[1])}</div><span class="mz-cmp__mot">{mots[0]}</span><span class="mz-cmp__mot mz-cmp__mot--d">{mots[1]}</span><span class="mz-cmp__trait" aria-hidden="true"><i>{COTES}</i></span><input type="range" min="0" max="100" value="50" aria-label="{cmp_.select_one('input')['aria-label']}"></div><figcaption>{dedans(pit.figcaption)}</figcaption></figure>'''
 
     # ---- la vraie maison et les avis
-    def photo_m(nom, taille, cl=''):
-        b = f'{r}images/maison-mulsanne-{nom}-1200'
-        return f'<figure class="{cl}"><img src="{b}.webp" srcset="{b}.w400.webp 400w, {b}.w800.webp 800w, {b}.webp 1200w" sizes="{taille}" alt="{html.escape(MAISON[nom][k + 1])}" width="1200" height="900" loading="lazy" decoding="async"><figcaption>{MAISON[nom][k]}</figcaption></figure>'
+    def photo_m(nom, taille, cl=''): return f'<figure class="{cl}">{img_maison(nom, r, taille, MAISON[nom][k + 1])}<figcaption>{MAISON[nom][k]}</figcaption></figure>'
     rang = ''.join(photo_m(n, '(max-width:860px) 78vw, 520px') for n in ('sejour', 'cuisine', 'salon', 'chambre', 'chambre-etage'))
     lien_vrai = f' <a class="mz-lien" href="{r}conciergerie-mulsanne.html">{t["vrai_l"]}{FLECHE}</a>' if t['vrai_l'] else ''
     avis = s.select_one('#avis'); bloc_avis = ''
@@ -279,7 +282,7 @@ def accueil(lang):
   </div></section>
 
   <section class="mz-vraie" id="maison" aria-labelledby="maison-h">
-    <div class="mz-vraie__g"><div class="mz-vraie__s">{photo_m('jardin', '100vw', 'mz-vraie__f')}<div class="mz-vraie__t"><p class="mz-sur">{t['vrai_s']}</p><h2 id="maison-h" data-mots>{t['vrai_h']}</h2><p>{t['vrai_p']}</p></div></div></div>
+    <div class="mz-vraie__g"><div class="mz-vraie__s">{photo_m('jardin', 'max(100vw, 134vh)', 'mz-vraie__f')}<div class="mz-vraie__t"><p class="mz-sur">{t['vrai_s']}</p><h2 id="maison-h" data-mots>{t['vrai_h']}</h2><p>{t['vrai_p']}</p></div></div></div>
     <div class="mz-vraie__r"><div class="mz-vraie__l">{rang}</div></div>
     <p class="mz-note mz-vraie__n">{t['vrai_n']}{lien_vrai}</p>
   </section>

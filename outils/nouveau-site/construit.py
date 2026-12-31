@@ -20,6 +20,7 @@ TRAVAIL, DEJA = ICI.parent / 'sortie', ICI.parent.parent / NOM  # photos et poli
 P_OUVERTURE, P_FONTES = (TRAVAIL / 'hero', TRAVAIL / 'fonts') if TRAVAIL.exists() else (DEJA / 'images/ouverture', DEJA / 'assets/fonts')
 P_FILM = ICI.parent.parent / 'film/web' if (ICI.parent.parent / 'film/web').exists() else DEJA / 'images/film'  # film, images fixes et gros plans calculés en 3D
 P_COURT = ICI.parent / 'court/web' if (ICI.parent / 'court/web').exists() else DEJA / 'images/film'  # le film court, en vidéo
+P_PHOTOS = ICI / 'photos' if (ICI / 'photos').exists() else DEJA / 'images'  # les photos de la maison de Mulsanne
 VERSION = '12'
 MARQUE_JS = "<script>(c=>{c.add('mz-js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){c.add('mz-anime');setTimeout(()=>window.MZ||c.remove('mz-anime'),5000)}})(document.documentElement.classList)</script>"  # si le script d'animation n'arrive pas, tout redevient visible
 
@@ -166,6 +167,7 @@ def fichiers():
     for b in sorted(besoin):
         cible = SORTIE / b
         if b.startswith('images/ouverture/'): source = P_OUVERTURE / Path(b).name
+        elif b.startswith('images/maison-mulsanne-'): source = P_PHOTOS / Path(b).name
         else: source = DOCS / b
         if cible.exists() and not source.is_file(): continue
         if not source.is_file(): print('  manque', b); manque += 1; continue

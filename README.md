@@ -15,7 +15,7 @@ Police : Archivo, licence SIL Open Font (`assets/OFL.txt`).
 
 Aperçus non référencés, sans mesure d'audience ; le site officiel n'est pas modifié.
 
-- Version 1, `nouveau-site/` : https://lmc-apercu.github.io/nouveau-site/ : au début, le film avance quand on fait défiler la page
+- Version 1, `nouveau-site/` : https://lmc-apercu.github.io/nouveau-site/ : au début, le film avance quand on fait défiler la page. **C’est la version retenue.**
 - Version 2, `nouveau-site-court/` : https://lmc-apercu.github.io/nouveau-site-court/ : le film se joue tout seul en dix secondes, puis les sept étapes tiennent sur un écran ; le reste est identique
 
 Les textes, les prix, les avis et le formulaire viennent des pages du site officiel. Le générateur `outils/nouveau-site/construit.py` les habille avec le nouveau design :
@@ -25,6 +25,7 @@ Les textes, les prix, les avis et le formulaire viennent des pages du site offic
 
 - `maison.css`, `accueil.css`, `interieur.css` : couleurs, tailles, mise en page (partout, accueil, pages intérieures) ; `court.css` : le début de la version 2
 - `maison.js` : moteur des animations et menu ; `accueil.*.js` : film, calculateur, avis ; `court.js` : le film de la version 2
+- photos de la maison de Mulsanne : `nouveau-site/images/maison-mulsanne-*.webp` (celles en `-1200` ne servent plus)
 - `film-court/` : fabrique les deux vidéos de la version 2 à partir des images du film
 - il faut Python 3 avec `beautifulsoup4` et `lxml`
 

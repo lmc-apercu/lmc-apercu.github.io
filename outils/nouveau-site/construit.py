@@ -43,7 +43,7 @@ MOTS = {
 }
 
 
-def lis(f): return (DOCS / f).read_text(encoding='utf-8')
+def lis(f): return (DOCS / f).read_text(encoding='utf-8').replace('lemansconciergerie@gmail.com', 'lemansconciergerie@outlook.fr')  # les anciennes pages ont l'ancienne adresse
 def soupe(t): return BeautifulSoup(t, 'lxml')
 def dedans(e): return e.decode_contents().strip() if e else ''
 
@@ -99,7 +99,7 @@ def pied(lang, r):
     <div class="mz-pied__haut">
       <div><a class="mz-pied__logo" href="{r}{m['accueil']}"><img src="{r}images/logo-lm-horizontal-clair.svg" alt="{m['logo']}" width="128" height="48" loading="lazy"></a>
         <p class="mz-pied__signe">{dedans(s.select_one('.footer__sign'))}</p><p>{dedans(s.select_one('.footer__lede'))}</p>
-        <p class="mz-pied__coord"><a href="tel:+33770883162">07 70 88 31 62</a><br><a href="mailto:lemansconciergerie@gmail.com">lemansconciergerie@gmail.com</a><br>72230 Mulsanne</p>
+        <p class="mz-pied__coord"><a href="tel:+33770883162">07 70 88 31 62</a><br><a href="mailto:lemansconciergerie@outlook.fr">lemansconciergerie@outlook.fr</a><br>72230 Mulsanne</p>
         <!-- RESEAUX --><ul class="mz-pied__reseaux">{RESEAUX}</ul><!-- /RESEAUX --></div>
       {cols}
     </div>

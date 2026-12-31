@@ -410,6 +410,6 @@ html.mz-anime .mz-etape__v.est-vu>.mz-fac{clip-path:inset(0 -5% 0)}
 .mz-h24 .mz-chapo{color:#dfe3ea;max-width:42ch}
 .mz-h24 .mz-btn{margin-top:30px}
 
-@media(max-width:700px){.mz-h24{align-items:flex-start;padding-top:96px;min-height:min(100svh,820px)}.mz-h24::before{background:linear-gradient(180deg,#04070db3,#04070d73 46%,#04070d00 66%),linear-gradient(var(--mz-nuit),#0b111d00 12% 90%,var(--mz-nuit))}}
+@media(max-width:700px){:lang(en) .mz-h24 h2{max-width:16ch!important}.mz-h24{align-items:flex-start;padding-top:96px;min-height:810px}.mz-h24::before{background:linear-gradient(180deg,#04070db3,#04070d73 46%,#04070d00 66%),linear-gradient(var(--mz-nuit),#0b111d00 12% 90%,var(--mz-nuit))}}
 
 @media print{.mz-film__fenetre,.mz-bande,.mz-h24 canvas{display:none!important}.mz-home{color:#000;background:#fff}}

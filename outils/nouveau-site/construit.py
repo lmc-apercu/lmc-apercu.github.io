@@ -17,7 +17,7 @@ SITE = 'https://lemansconciergerie.fr/'
 TRAVAIL, DEJA = ICI.parent / 'sortie', ICI.parent.parent / 'nouveau-site'  # photos et police préparées : dossier de travail, sinon l'aperçu déjà publié
 P_OUVERTURE, P_FONTES = (TRAVAIL / 'hero', TRAVAIL / 'fonts') if TRAVAIL.exists() else (DEJA / 'images/ouverture', DEJA / 'assets/fonts')
 P_FILM = ICI.parent.parent / 'film/web' if (ICI.parent.parent / 'film/web').exists() else DEJA / 'images/film'  # film, images fixes et gros plans calculés en 3D
-VERSION = '11'
+VERSION = '12'
 MARQUE_JS = "<script>(c=>{c.add('mz-js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){c.add('mz-anime');setTimeout(()=>window.MZ||c.remove('mz-anime'),5000)}})(document.documentElement.classList)</script>"  # si le script d'animation n'arrive pas, tout redevient visible
 
 FLECHE = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3.5 10h13M11.5 5l5 5-5 5"/></svg>'
@@ -43,13 +43,13 @@ def dedans(e): return e.decode_contents().strip() if e else ''
 
 def typo(t, lang):
     """Espaces insécables avant : ; ? ! € % en français, hors des balises."""
-    if lang != 'fr': return re.sub(r'<[^>]*>|[^<]+', lambda m: m.group(0) if m.group(0).startswith('<') else re.sub(r"(?<=\w)'(?=\w|\s|$)", '’', m.group(0)), t)
+    if lang != 'fr': return re.sub(r'<[^>]*>|[^<]+', lambda m: m.group(0) if m.group(0).startswith('<') else re.sub(r'(?<=\b24) (?=Hours\b)', '\u00a0', re.sub(r"(?<=\w)'(?=\w|\s|$)", '’', m.group(0))), t)
     def morceau(m):
         s = m.group(0)
         if s.startswith('<'): return s
         s = re.sub(r"(?<=\w)'(?=\w)", '’', s)
         s = re.sub(r'\b([Ll]e|[Aa]u|[Dd]u) (?=Mans\b)', '\\1\u00a0', s)
-        s = re.sub(r'(?<=\d) (?=(?:h|min|km|mois|points|jours|ménages|premiers|étapes|T\d)\b)', '\u00a0', s)
+        s = re.sub(r'(?<=\d) (?=(?:h|min|km|mois|points|jours|ménages|premiers|étapes|Heures|Hours|T\d)\b)', '\u00a0', s)
         return re.sub(r'[ \u202f](?=[:;?!€%»])', '\u00a0', re.sub(r'(?<=«) ', '\u00a0', s))
     return re.sub(r'<[^>]*>|[^<]+', morceau, t)
 

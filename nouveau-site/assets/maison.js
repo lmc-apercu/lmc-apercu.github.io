@@ -1,18 +1,44 @@
-/* Le Mans Conciergerie : menu et en-tête (toutes les pages), puis la visite, le calculateur et le formulaire de l'accueil.
-   Sans JavaScript, tout le contenu reste lisible. Avec « réduire les animations », rien ne bouge. */
+/* Le Mans Conciergerie : ce qui sert à toutes les pages (menu, moteur d'animation, apparitions, formulaire, pied de page).
+   Sans JavaScript, tout le contenu reste lisible. Avec « réduire les animations », rien ne bouge (la classe mz-anime n'est pas posée). */
 (() => {
   const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
-  const html = document.documentElement, calme = matchMedia('(prefers-reduced-motion: reduce)');
-  const EN = /^en/i.test(html.lang), borne = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+  const html = document.documentElement, corps = document.body, anime = html.classList.contains('mz-anime'), accueil = corps.classList.contains('mz-home');
+  const EN = /^en/i.test(html.lang), borne = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x)), lisse = x => { x = borne(x); return x * x * (3 - 2 * x); }, entre = (x, a, b) => borne((x - a) / (b - a));
+  const souris = matchMedia('(hover:hover) and (pointer:fine)');
+
+  /* ---- moteur : une seule boucle, qui ne tourne que si quelque chose bouge près de l'écran ---- */
+  const E = { y: scrollY, v: 0, H: innerHeight, L: innerWidth, dt: 16, bas: 1 }, scenes = []; let marche = false, avant = 0, dernierY = scrollY;
+  const place = s => { const r = s.el.getBoundingClientRect(); s.haut = r.top + scrollY; s.h = r.height; s.gauche = r.left; s.l = r.width; };
+  const mesure = () => { E.H = innerHeight; E.L = innerWidth; E.bas = Math.max(1, html.scrollHeight - E.H); scenes.forEach(s => { place(s); if (s.mesure) s.mesure(s); }); reveille(); };
+  const tour = t => {
+    E.dt = borne(t - avant, 1, 50); avant = t; E.y = scrollY;
+    E.v += ((E.y - dernierY) / E.dt - E.v) * Math.min(1, E.dt / 90); dernierY = E.y;
+    let encore = Math.abs(E.v) > .004;
+    for (const s of scenes) {
+      const pres = s.haut < E.y + E.H * (1 + s.marge) && s.haut + s.h > E.y - E.H * s.marge;
+      if (pres || s.etait) { if (s.fait(s, E, pres)) encore = true; s.etait = pres; }
+    }
+    if (encore) requestAnimationFrame(tour); else marche = false;
+  };
+  const reveille = () => { if (!marche) { marche = true; avant = performance.now() - 16; requestAnimationFrame(tour); } };
+  /** scene(élément, fonction appelée à chaque image quand l'élément est proche de l'écran ; elle renvoie vrai si elle doit continuer sans défilement) */
+  const scene = (el, fait, o = {}) => { const s = { el, fait, marge: .25, etait: true, ...o }; scenes.push(s); place(s); if (s.mesure) s.mesure(s); reveille(); return s; };
+  addEventListener('scroll', reveille, { passive: true }); addEventListener('resize', mesure, { passive: true }); addEventListener('load', mesure);
+  if ('ResizeObserver' in window) { let h = 0; new ResizeObserver(() => { const n = corps.offsetHeight; if (n !== h) { h = n; mesure(); } }).observe(corps); }
+  /** vu(élément, fonction appelée une fois quand il entre à l'écran) */
+  const vu = (el, f, seuil = .2) => {
+    if (!('IntersectionObserver' in window)) return f(el);
+    const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { io.disconnect(); f(el); } }), { threshold: seuil, rootMargin: '0px 0px -6% 0px' }); io.observe(el);
+  };
+  window.MZ = { $, $$, E, anime, EN, borne, lisse, entre, scene, vu, mesure, reveille, souris };
 
   /* ---- en-tête et menu du téléphone ---- */
   const nav = $('.mz-nav'), burger = $('.mz-burger'), menu = $('.mz-menu');
   if (nav && burger && menu) {
-    const reste = () => $$('main, footer, .mz-qc, .mz-dots, .mz-passer');
     const ouvre = oui => {
       nav.classList.toggle('est-ouvert', oui); html.classList.toggle('mz-fige', oui);
       burger.setAttribute('aria-expanded', String(oui)); burger.setAttribute('aria-label', oui ? burger.dataset.ferme : burger.dataset.ouvre);
-      reste().forEach(e => { e.inert = oui; });
+      $$('main, footer, .mz-qc').forEach(e => { e.inert = oui; });
     };
     burger.addEventListener('click', () => ouvre(!nav.classList.contains('est-ouvert')));
     menu.addEventListener('click', e => { if (e.target.closest('a')) ouvre(false); });
@@ -20,143 +46,102 @@
     matchMedia('(min-width:981px)').addEventListener('change', e => { if (e.matches) ouvre(false); });
   }
 
-  /* ---- ce qui dépend du défilement, sans travail quand la page est immobile ---- */
-  const prog = $('.mz-prog'), qc = $('.mz-qc'), contact = $('#contact'), accueil = document.body.classList.contains('mz-home');
+  /* ---- la barre s'efface quand on descend, revient quand on remonte ; l'appel rapide laisse la place au film et au formulaire ---- */
+  const prog = $('.mz-prog'), qc = $('.mz-qc'), contact = $('.mz-contact'), prix = accueil && $('#gardez'), debut = $('.mz-ouvre, .mz-bonjour, .mz-merci'); let yNav = scrollY;
   const suit = () => {
-    const y = scrollY, h = innerHeight;
-    if (nav) nav.classList.toggle('est-bas', y > 40);
-    if (prog) prog.style.transform = `scaleX(${borne(y / Math.max(1, html.scrollHeight - h)).toFixed(4)})`;
-    if (qc && accueil) { // sur l'accueil, la barre « Appeler / WhatsApp » arrive après la visite et laisse la place au formulaire
-      const r = contact.getBoundingClientRect(), prix = $('#tarifs').getBoundingClientRect();
-      qc.classList.toggle('est-cache', prix.top > h * .7 || (r.top < h * .75 && r.bottom > h * .4));
-    }
+    const y = Math.max(0, scrollY), h = innerHeight;
+    if (nav && Math.abs(y - yNav) > 8) { nav.classList.toggle('est-parti', anime && y > yNav && y > 160); yNav = y; }
+    if (prog) prog.style.transform = `scaleX(${borne(y / E.bas).toFixed(4)})`;
+    if (qc) { const r = contact && contact.getBoundingClientRect(); qc.classList.toggle('est-cache', !!((debut && y < h * .4) || (prix && prix.getBoundingClientRect().top > h * .7) || (r && r.top < h * .75 && r.bottom > h * .4))); }
   };
-  let prevu = 0;
-  const demande = () => { if (!prevu) prevu = requestAnimationFrame(() => { prevu = 0; suit(); }); };
-  addEventListener('scroll', demande, { passive: true }); addEventListener('resize', demande, { passive: true }); suit();
+  addEventListener('scroll', suit, { passive: true }); addEventListener('resize', suit, { passive: true }); addEventListener('load', suit); suit();
 
-  if (!accueil) return;
-
-  /* ---- offre de lancement (retirée après sa date) et année ---- */
-  const fin = document.body.dataset.offreFin;
-  if (!fin || new Date() > new Date(fin + 'T23:59:59')) $$('[data-offre-lancement]').forEach(b => b.remove());
+  /* ---- offre de lancement (retirée de la page après sa date) et année ---- */
+  const fin = corps.dataset.offreFin; if (fin && new Date() > new Date(fin + 'T23:59:59')) $$('[data-offre-lancement]').forEach(b => b.remove());
   $$('[data-year]').forEach(e => { e.textContent = new Date().getFullYear(); });
 
-  /* ---- la visite : les photos se fondent et s'approchent au fil du défilement ---- */
-  const scene = $('.mz-stage');
-  if (scene) {
-    const ph = $$('.mz-ph', scene), secs = $$('[data-scene]'), dots = $$('.mz-dots a'), apres = $('#tarifs');
-    const passer = $('.mz-passer'), reperes = $('.mz-dots'), cartes = $$('.mz-verre', scene.parentNode).filter(c => c.closest('.mz-piece'));
-    const gene = () => { // « Passer la visite » s'efface quand un panneau passe dessous
-      const p = passer.getBoundingClientRect();
-      return cartes.some(c => { const r = c.getBoundingClientRect(); return r.top < p.bottom + 12 && r.bottom > p.top - 12 && r.left < p.right + 12 && r.right > p.left - 12; });
+  /* ---- titres : les mots montent l'un après l'autre ---- */
+  const coupe = el => {
+    let i = 0;
+    const passe = n => {
+      if (n.nodeType === 3) {
+        const f = document.createDocumentFragment();
+        n.textContent.split(/([ \t\n\r]+)/).forEach(x => {
+          if (!x) return; if (!x.trim()) { f.append(' '); return; }
+          const a = document.createElement('span'), b = document.createElement('span'); a.className = 'mz-m'; b.style.setProperty('--i', i++); b.textContent = x; a.append(b); f.append(a);
+        });
+        n.replaceWith(f);
+      } else if (n.nodeType === 1 && !n.matches('.mz-m, svg')) [...n.childNodes].forEach(passe);
     };
-    let hauts = [], bas = 0, H = 0, debutPrix = 0, hautContact = 0, y = scrollY, avant = 0, tourne = false;
-    const charge = i => {
-      const p = ph[i]; if (!p || p.dataset.vu) return; p.dataset.vu = '1';
-      $$('[data-srcset]', p).forEach(e => { e.srcset = e.dataset.srcset; });
-      const im = $('img', p); if (im.dataset.src) im.src = im.dataset.src;
-    };
-    const mesure = () => {
-      H = innerHeight; const o = scrollY;
-      hauts = secs.map(s => s.getBoundingClientRect().top + o);
-      const d = secs[secs.length - 1].getBoundingClientRect(); bas = d.bottom + o;
-      debutPrix = apres.getBoundingClientRect().top + o; hautContact = contact.getBoundingClientRect().top + o;
-    };
-    const montre = (n, opacite, taille) => {
-      const p = ph[n], oui = opacite > 0; p.style.opacity = opacite; p.style.visibility = oui ? 'visible' : 'hidden';
-      const im = $('img', p); im.style.willChange = oui ? 'transform' : ''; if (oui && !calme.matches) im.style.transform = `scale(${taille.toFixed(4)})`;
-    };
-    const dessine = () => {
-      if (y + H > hautContact - 60) { // le contact : on est ressorti, la maison est éclairée derrière le formulaire
-        const t = borne((y + H - hautContact) / (H * 1.6)); charge(0);
-        ph.forEach((_, n) => montre(n, n ? 0 : 1, 1.14 - t * .1));
-      } else if (y < debutPrix) {
-        const milieu = y + H / 2; let i = 0;
-        while (i < secs.length - 1 && milieu >= hauts[i + 1]) i++;
-        const fini = i < secs.length - 1 ? hauts[i + 1] : bas, t = borne((milieu - hauts[i]) / Math.max(1, fini - hauts[i]));
-        let x = i < ph.length - 1 ? borne((t - .68) / .32) : 0; x = x * x * (3 - 2 * x);
-        charge(i); charge(i + 1); if (y > 40) charge(i + 2);
-        ph.forEach((_, n) => montre(n, n === i ? 1 : n === i + 1 ? x : 0, n === i ? 1.02 + t * .2 + x * .25 : 1.18 - x * .16));
-        const ici = x > .5 ? i + 1 : i;
-        dots.forEach((d, n) => { d.classList.toggle('est-ici', n === ici); if (n === ici) d.setAttribute('aria-current', 'true'); else d.removeAttribute('aria-current'); });
-      } else ph.forEach((_, n) => montre(n, 0, 1));
-      const loin = y + H * .7 > debutPrix;
-      if (reperes) reperes.classList.toggle('est-cache', loin);
-      if (passer) passer.classList.toggle('est-cache', loin || y < H * .55 || gene());
-    };
-    const boucle = t => {
-      const dt = Math.min(64, avant ? t - avant : 16), but = scrollY; avant = t;
-      y = calme.matches ? but : y + (but - y) * (1 - Math.exp(-dt / 165));
-      if (Math.abs(but - y) < .4) { y = but; dessine(); tourne = false; avant = 0; return; }
-      dessine(); requestAnimationFrame(boucle);
-    };
-    const relance = () => { if (!tourne) { tourne = true; requestAnimationFrame(boucle); } };
-    ph[0].dataset.vu = '1'; mesure(); y = scrollY; dessine();
-    addEventListener('scroll', relance, { passive: true });
-    addEventListener('resize', () => { mesure(); relance(); }, { passive: true });
-    addEventListener('load', () => { mesure(); charge(1); relance(); });
-    if ('ResizeObserver' in window) new ResizeObserver(() => { mesure(); relance(); }).observe($('main'));
-  }
+    [...el.childNodes].forEach(passe); el.classList.add('est-coupe');
+  };
+  MZ.titre = el => { if (!anime) return; el.dataset.mots = ''; coupe(el); vu(el, e => e.classList.add('est-vu'), .35); };
+  if (anime) $$('[data-mots]').forEach(MZ.titre);
 
   /* ---- apparitions ---- */
-  const rv = $$('.mz-rv');
-  if ('IntersectionObserver' in window) {
-    const io = new IntersectionObserver(es => es.forEach(e => {
-      const repart = e.target.closest('.mz-piece'); // les panneaux de la visite apparaissent à chaque passage, le reste une fois
-      if (e.isIntersecting) { e.target.classList.add('est-vu'); if (!repart) io.unobserve(e.target); } else if (repart) e.target.classList.remove('est-vu');
-    }), { threshold: .15 });
-    rv.forEach(e => io.observe(e));
-  } else rv.forEach(e => e.classList.add('est-vu'));
+  MZ.apparait = el => { el.classList.add('mz-rv'); vu(el, e => e.classList.add('est-vu'), .14); };
+  if (anime) $$('.mz-rv').forEach(MZ.apparait);
 
-  /* ---- déroulé heure par heure ---- */
-  const tls = $$('.mz-tl');
-  if (tls.length) {
-    const trace = () => tls.forEach(tl => {
-      const r = tl.getBoundingClientRect(), repere = innerHeight * .62;
-      if (r.bottom < -200 || r.top > innerHeight + 200) return;
-      tl.style.setProperty('--tl', borne((repere - r.top) / r.height).toFixed(3));
-      $$('li', tl).forEach(li => li.classList.toggle('est-fait', li.getBoundingClientRect().top + 12 < repere));
+  /* ---- chiffres qui comptent : le nombre affiché est toujours celui écrit dans la page ---- */
+  MZ.compte = (el, duree = 1500) => {
+    const txt = el.textContent, m = txt.match(/\d[\d\s\u00a0\u202f.,]*\d|\d/); if (!anime || !m) return;
+    const but = +m[0].replace(/[^\d]/g, ''); if (!but) return;
+    vu(el, () => {
+      const t0 = performance.now(), fmt = new Intl.NumberFormat(EN ? 'en-GB' : 'fr-FR'), large = el.getBoundingClientRect().width, enLigne = getComputedStyle(el).display === 'inline';
+      el.style.width = large.toFixed(2) + 'px'; if (enLigne) el.style.display = 'inline-block'; // la place du nombre est réservée : rien ne bouge autour
+      const pas = t => { const x = borne((t - t0) / duree), v = Math.round(but * (1 - (1 - x) ** 4)); el.textContent = x < 1 ? txt.replace(m[0], fmt.format(v).replace(/\s/g, '\u00a0')) : txt; if (x < 1) requestAnimationFrame(pas); else { el.style.width = ''; if (enLigne) el.style.display = ''; } };
+      requestAnimationFrame(pas);
+    }, .5);
+  };
+  $$('[data-compte]').forEach(e => MZ.compte(e));
+
+  /* ---- le nom, en très grand, monte lettre par lettre au bas de la page ---- */
+  const nom = $('.mz-pied__nom');
+  if (nom && anime) scene(nom, (s, e) => { nom.style.setProperty('--v', borne((e.y + e.H - s.haut) / (s.h * 1.02)).toFixed(3)); });
+
+  /* ---- souris : la couleur des boutons part de l'endroit où elle entre, une étiquette suit ce qui se fait glisser ---- */
+  if (souris.matches) {
+    document.addEventListener('pointerover', ev => {
+      const b = ev.target.closest && ev.target.closest('.mz-btn'); if (!b || b.contains(ev.relatedTarget)) return;
+      const r = b.getBoundingClientRect(); b.style.setProperty('--mx', ev.clientX - r.left + 'px'); b.style.setProperty('--my', ev.clientY - r.top + 'px');
     });
-    let f = 0; addEventListener('scroll', () => { if (!f) f = requestAnimationFrame(() => { f = 0; trace(); }); }, { passive: true }); trace();
+    const zones = $$('[data-curseur]');
+    if (zones.length && anime) {
+      const bulle = document.createElement('div'); bulle.className = 'mz-suit'; bulle.setAttribute('aria-hidden', 'true'); corps.append(bulle);
+      let x = 0, y = 0, bx = 0, by = 0, la = false, f = 0;
+      const pas = () => { x += (bx - x) * .2; y += (by - y) * .2; bulle.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; f = la || Math.abs(bx - x) > .5 ? requestAnimationFrame(pas) : 0; };
+      zones.forEach(z => {
+        z.addEventListener('pointerenter', ev => { la = true; bulle.textContent = z.dataset.curseur; bx = x = ev.clientX; by = y = ev.clientY; bulle.classList.add('est-la'); if (!f) f = requestAnimationFrame(pas); });
+        z.addEventListener('pointermove', ev => { bx = ev.clientX; by = ev.clientY; bulle.classList.toggle('est-la', !ev.buttons); });
+        z.addEventListener('pointerleave', () => { la = false; bulle.classList.remove('est-la'); });
+      });
+    }
   }
 
-  /* ---- avant / après ---- */
-  $$('.mz-cmp__cadre').forEach(c => {
-    const r = $('input', c); let touche = false; const pose = v => c.style.setProperty('--pos', v + '%');
-    r.addEventListener('input', () => { touche = true; pose(r.value); });
-    if (calme.matches || !('IntersectionObserver' in window)) return;
-    const io = new IntersectionObserver(([e]) => { // une seule fois : le curseur glisse pour montrer qu'il se déplace
-      if (!e.isIntersecting) return; io.disconnect();
-      const pts = [[0, 50], [450, 26], [1150, 74], [1700, 50]], doux = x => x < .5 ? 2 * x * x : 1 - (-2 * x + 2) ** 2 / 2; let t0 = 0;
-      const pas = t => {
-        if (touche) return; if (!t0) t0 = t; const d = t - t0, i = pts.findIndex(p => p[0] > d);
-        if (i === -1) { pose(50); r.value = 50; return; }
-        const [ta, va] = pts[i - 1], [tb, vb] = pts[i], v = va + (vb - va) * doux((d - ta) / (tb - ta));
-        pose(v.toFixed(1)); r.value = Math.round(v); requestAnimationFrame(pas);
-      };
-      setTimeout(() => requestAnimationFrame(pas), 350);
-    }, { threshold: .55 });
-    io.observe(c);
+  /* ---- une phrase qui s'éclaire mot à mot pendant qu'on descend ---- */
+  if (anime) $$('.mz-manif').forEach(manif => {
+    const mots = manif.textContent.split(/[ \n]+/).filter(Boolean); manif.textContent = ''; const el = mots.map(m => { const s = document.createElement('span'); s.textContent = m; s.className = 'est-gris'; manif.append(s, ' '); return s; });
+    scene(manif, (s, e) => { const n = Math.ceil(entre(e.y + e.H * .8, s.haut, s.haut + s.h + e.H * .16) * el.length); el.forEach((m, i) => m.classList.toggle('est-gris', i >= n)); });
   });
 
-  /* ---- calculateur : tout reste dans le navigateur ---- */
-  $$('[data-mz-calc]').forEach(f => {
-    const n = v => new Intl.NumberFormat(EN ? 'en-GB' : 'fr-FR').format(v).replace(/\s/g, '\u00a0');
-    const eur = v => { const a = n(Math.abs(v)); return (v < 0 ? '−' : '') + (EN ? '€' + a : a + '\u00a0€'); };
-    const prix = $('[name=prix]', f), nuits = $('[name=nuits]', f), sejours = $('[name=sejours]', f);
-    const met = (k, v) => { const e = $(`[data-k=${k}]`, f); if (e && e.textContent !== v) e.textContent = v; };
-    const calcule = () => {
-      if (+sejours.value > +nuits.value) sejours.value = nuits.value; // un séjour dure au moins une nuit
-      const total = prix.value * nuits.value, com = Math.round(total * .15), men = $('[name=type]:checked', f).value * sejours.value;
-      const voyageur = $('[name=menage]:checked', f).value === 'voyageurs';
-      [prix, nuits, sejours].forEach(e => e.style.setProperty('--p', ((e.value - e.min) / (e.max - e.min) * 100).toFixed(1) + '%'));
-      met('prix', eur(+prix.value)); met('nuits', nuits.value); met('sejours', sejours.value);
-      met('loyers', eur(total)); met('com', '−\u00a0' + eur(com)); met('men', voyageur ? eur(men) : '−\u00a0' + eur(men));
-      met('mentexte', voyageur ? f.dataset.voyageurs : f.dataset.moi); met('reste', eur(total - com - (voyageur ? 0 : men)));
-    };
-    f.addEventListener('input', calcule); f.addEventListener('change', calcule); f.addEventListener('submit', e => e.preventDefault()); calcule();
+  /* ---- les cartes s'inclinent sous la souris ---- */
+  if (souris.matches && anime) $$('[data-incline]').forEach(c => {
+    const force = +c.dataset.incline || 9;
+    c.addEventListener('pointermove', e => { const r = c.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height; c.style.setProperty('--ix', x * 100 + '%'); c.style.setProperty('--iy', y * 100 + '%'); c.style.transform = `rotateY(${((x - .5) * force).toFixed(2)}deg) rotateX(${((.5 - y) * force).toFixed(2)}deg) translateZ(10px)`; });
+    c.addEventListener('pointerleave', () => { c.style.transform = ''; });
   });
+
+  /* ---- communes : la carte et la liste se répondent ---- */
+  const carteS = $('.mz-carte');
+  if (carteS) {
+    if (anime) vu(carteS, () => carteS.classList.add('est-vu'), .3);
+    const tous = $$('.mz-zone [data-c]'), allume = n => tous.forEach(e => e.classList.toggle('est-la', e.dataset.c === n));
+    tous.forEach(e => { e.addEventListener('pointerenter', () => allume(e.dataset.c)); e.addEventListener('pointerleave', () => allume('')); e.addEventListener('focus', () => allume(e.dataset.c)); e.addEventListener('blur', () => allume('')); });
+  }
+
+  /* ---- contact : la chambre avance doucement derrière le formulaire ---- */
+  const con = $('.mz-contact');
+  if (con && anime) { const im = $('.mz-contact__ph img', con); scene(con, (s, e) => { im.style.transform = `translateY(${(-10.6 * entre(e.y + e.H, s.haut, s.haut + s.h + e.H)).toFixed(2)}%)`; }); }
 
   /* ---- formulaire : mêmes règles et mêmes messages que sur les autres pages ---- */
   $$('form.form[data-endpoint]').forEach(form => {
@@ -180,10 +165,32 @@
     const q = new URLSearchParams(location.search), utm = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content'].map(k => q.get(k)).filter(Boolean).join(' / ');
     let ref = ''; try { const r = document.referrer && new URL(document.referrer); if (r && r.host !== location.host) ref = r.host; } catch (e) { /* adresse illisible : on s'en passe */ }
     const prov = document.createElement('input'); prov.type = 'hidden'; prov.name = 'provenance'; prov.value = utm || (ref ? 'site : ' + ref : 'direct ou navigation interne'); form.append(prov);
+    let va = () => {};
+    if (form.dataset.pas1) {
+      const cadre = n => { const f = document.createElement('fieldset'); f.className = 'mz-pas'; f.setAttribute('aria-label', form.dataset['pas' + n]); return f; };
+      const un = cadre(1), deux = cadre(2), liste = document.createElement('ol'), suite = document.createElement('div'), retour = document.createElement('button');
+      liste.className = 'mz-pas__h'; liste.innerHTML = `<li>${form.dataset.pas1}</li><li>${form.dataset.pas2}</li>`;
+      const bloc = nom => form.elements[nom].closest('.field'), tete = [...form.children].filter(e => !/^(hidden)$/.test(e.type || '') && e.name !== 'botcheck');
+      suite.className = 'btn-row'; suite.innerHTML = `<button type="button" class="mz-btn mz-btn--plein">${form.dataset.continuer}</button>`;
+      un.append(bloc('type_logement'), bloc('quartier'), suite); tete.filter(e => !un.contains(e)).forEach(e => deux.append(e));
+      un.querySelectorAll('.field').forEach(e => e.classList.add('field--full'));
+      retour.type = 'button'; retour.className = 'mz-btn'; retour.dataset.retour = ''; retour.textContent = form.dataset.retour; $('.btn-row', deux).prepend(retour);
+      form.append(liste, un, deux); [un, deux].forEach(p => [...p.children].forEach((e, i) => e.style.setProperty('--i', i)));
+      va = (n, foyer = true) => {
+        un.hidden = n !== 1; deux.hidden = n !== 2;
+        [...liste.children].forEach((l, i) => { l.classList.toggle('est-fait', i < n); if (i + 1 === n) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
+        if (foyer) { const e = $('input, select, textarea', n === 1 ? un : deux); if (e) e.focus({ preventScroll: true }); if (form.getBoundingClientRect().top < 0) form.scrollIntoView({ block: 'start' }); }
+      };
+      $('button', suite).addEventListener('click', () => { const faux = champs.filter(e => un.contains(e)).filter(e => !verifie(e)); if (faux.length) faux[0].focus(); else va(2); });
+      retour.addEventListener('click', () => va(1)); va(1, false);
+      form.addEventListener('reset', () => va(1, false));
+      form.addEventListener('keydown', e => { if (e.key === 'Enter' && !un.hidden && e.target.matches('input, select')) { e.preventDefault(); $('button', suite).click(); } });
+      form.mzPas = e => (un.contains(e) ? 1 : 2);
+    }
     form.addEventListener('submit', async ev => {
       ev.preventDefault();
       const faux = champs.filter(e => !verifie(e));
-      if (faux.length) { dit(form.dataset.fix.replace('{n}', faux.length), 'err'); faux[0].focus(); return; }
+      if (faux.length) { dit(form.dataset.fix.replace('{n}', faux.length), 'err'); if (form.mzPas) va(form.mzPas(faux[0]), false); faux[0].focus(); return; }
       dit(''); const bouton = $('[type=submit]', form), attente = setTimeout(() => dit(form.dataset.sending), 300);
       bouton.disabled = true; bouton.setAttribute('aria-busy', 'true');
       try {
@@ -206,4 +213,5 @@
     const a = e.target.closest && e.target.closest('a[href]'); if (!a) return; const h = a.getAttribute('href');
     if (h.startsWith('tel:')) suivi('Appeler'); else if (/wa\.me|whatsapp/i.test(h)) suivi('WhatsApp');
   });
+  if ($('[data-form-sent]')) suivi('Formulaire envoyé');
 })();

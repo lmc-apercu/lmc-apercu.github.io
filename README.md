@@ -13,7 +13,7 @@ Police : Archivo, licence SIL Open Font (`assets/OFL.txt`).
 
 ## Le nouveau design, page par page, en deux versions
 
-Aperçus non référencés, sans mesure d'audience ; le site officiel n'est pas modifié.
+Aperçus non référencés, sans mesure d'audience. La version 1 est publiée sur le site officiel depuis le 31/12/2026.
 
 - Version 1, `nouveau-site/` : https://lmc-apercu.github.io/nouveau-site/ : au début, le film avance quand on fait défiler la page. **C’est la version retenue.**
 - Version 2, `nouveau-site-court/` : https://lmc-apercu.github.io/nouveau-site-court/ : le film se joue tout seul en dix secondes, puis les sept étapes tiennent sur un écran ; le reste est identique

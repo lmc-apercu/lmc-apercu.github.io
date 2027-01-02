@@ -22,7 +22,7 @@ P_OUVERTURE, P_FONTES = (TRAVAIL / 'hero', TRAVAIL / 'fonts') if TRAVAIL.exists(
 P_FILM = ICI.parent.parent / 'film/web' if (ICI.parent.parent / 'film/web').exists() else DEJA / 'images/film'  # film, images fixes et gros plans calculés en 3D
 P_COURT = ICI.parent / 'court/web' if (ICI.parent / 'court/web').exists() else DEJA / 'images/film'  # le film court, en vidéo
 P_PHOTOS = ICI / 'photos' if (ICI / 'photos').exists() else DEJA / 'images'  # les photos de la maison de Mulsanne
-VERSION = '12'
+VERSION = '13'
 MARQUE_JS = "<script>(c=>{c.add('mz-js');if(!matchMedia('(prefers-reduced-motion: reduce)').matches){c.add('mz-anime');setTimeout(()=>window.MZ||c.remove('mz-anime'),5000)}})(document.documentElement.classList)</script>"  # si le script d'animation n'arrive pas, tout redevient visible
 if not APERCU:  # le bandeau des cookies va s'ouvrir : sa place est réservée dès le début, pour que le texte ne bouge pas ; rendue si le bandeau n'arrive pas
     MARQUE_JS = MARQUE_JS.replace('})(document', ";let k=0;try{k=JSON.parse(localStorage.getItem('lmc-cookies')).date}catch(e){}if(Date.now()-k>=15724800000){c.add('a-bandeau');addEventListener('load',()=>document.querySelector('.cookies')||c.remove('a-bandeau'))}})(document", 1)
@@ -32,8 +32,8 @@ BAS = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 3.5v13M5 11.5l5 
 COTES = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 7l-5 5 5 5M16 7l5 5-5 5"/></svg>'
 
 NAV = {
-    'fr': [('tarifs.html', 'Tarifs'), ('services.html', 'Services'), ('qui-suis-je.html', 'Qui suis-je'), ('faq.html', 'Questions'), ('que-faire-au-mans.html', 'Le Mans'), ('blog.html', 'Blog')],
-    'en': [('en/pricing.html', 'Pricing'), ('en/services.html', 'Services'), ('en/about.html', 'About'), ('en/faq.html', 'Questions'), ('en/things-to-do-in-le-mans.html', 'Le Mans'), ('en/blog.html', 'Blog')],
+    'fr': [('services.html', 'Services'), ('qui-suis-je.html', 'Qui suis-je'), ('tarifs.html', 'Tarifs'), ('faq.html', 'Questions'), ('que-faire-au-mans.html', 'Le Mans'), ('blog.html', 'Blog')],
+    'en': [('en/services.html', 'Services'), ('en/about.html', 'About'), ('en/pricing.html', 'Pricing'), ('en/faq.html', 'Questions'), ('en/things-to-do-in-le-mans.html', 'Le Mans'), ('en/blog.html', 'Blog')],
 }
 MOTS = {
     'fr': dict(saut='Aller au contenu', nav='Menu principal', logo='Le Mans Conciergerie, accueil', ouvre='Ouvrir le menu', ferme='Fermer le menu', cta='Audit gratuit', cta2='Demander mon audit gratuit',
@@ -43,7 +43,23 @@ MOTS = {
 }
 
 
-def lis(f): return (DOCS / f).read_text(encoding='utf-8').replace('lemansconciergerie@gmail.com', 'lemansconciergerie@outlook.fr')  # les anciennes pages ont l'ancienne adresse
+CORRECTIONS = [  # ce qui a changé sur le site depuis les anciennes pages de départ
+    (r'lemansconciergerie@gmail\.com', 'lemansconciergerie@outlook.fr'),
+    (r'Roman, entrepreneur au([ \xa0]|&nbsp;)Mans', r'Roman, votre conciergerie au\1Mans'),
+    (r'Je m’appelle Roman, je suis entrepreneur au([ \xa0]|&nbsp;)Mans et je fais', 'Je m’appelle Roman et je fais'),
+    (r'run by Roman, an entrepreneur in Le Mans:', 'run by Roman, all year round in Le Mans:'),
+    (r'My name is Roman, and I’m an entrepreneur in Le Mans\. I run', 'My name is Roman, and I run'),
+    (r'Roman, an entrepreneur in Le Mans', 'Roman, your concierge in Le Mans'),
+    (r'Je ne vous demande pas de me croire sur parole\. ', ''),
+    (r'Because you don[\'’]t have to take my word for it: you see', 'You see'),
+    (r' Si vous cherchez une agence qui loue en votre nom et encaisse les loyers, ce n[\'’]est pas mon métier\.', ''),
+]
+
+
+def lis(f):
+    t = (DOCS / f).read_text(encoding='utf-8')
+    for a, b in CORRECTIONS: t = re.sub(a, b, t)
+    return t
 def soupe(t): return BeautifulSoup(t, 'lxml')
 def dedans(e): return e.decode_contents().strip() if e else ''
 
@@ -88,6 +104,7 @@ def pied(lang, r):
     def lien(a):
         h = a['href']; h = h if re.match(r'https?:|mailto:|tel:', h) else r + re.sub(r'^(\.\./)+', '', h); return f'<a href="{h}">{dedans(a)}</a>'
     cols = ''.join(f'<div class="mz-pied__col"><p class="mz-pied__t">{dedans(c.select_one(".footer__h"))}</p><ul>' + ''.join(f'<li>{lien(a)}</li>' for a in c.select('a')) + '</ul></div>' for c in s.select('.footer__col'))
+    cols = re.sub(r'(<li><a href="[^"]*(?:tarifs|pricing)\.html">[^<]*</a></li>)(<li><a href="[^"]*(?:qui-suis-je|about)\.html">[^<]*</a></li>)', r'\2\1', cols)  # même ordre que le menu
     zones = s.select_one('.footer__zones'); credits = s.select_one('.credits')
     # en anglais, les communes mènent aux vraies pages (en français) au lieu de l'accueil
     noms = {dedans(a): a['href'] for a in soupe(lis('index.html')).select('.footer__zones a')}
